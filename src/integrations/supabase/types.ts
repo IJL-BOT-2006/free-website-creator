@@ -843,6 +843,60 @@ export type Database = {
           },
         ]
       }
+      student_lessons: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          homework: string | null
+          id: string
+          lesson_date: string
+          note: string | null
+          recitation: string | null
+          revision: string | null
+          score: number | null
+          student_id: string
+          tajweed: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          homework?: string | null
+          id?: string
+          lesson_date?: string
+          note?: string | null
+          recitation?: string | null
+          revision?: string | null
+          score?: number | null
+          student_id: string
+          tajweed?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          homework?: string | null
+          id?: string
+          lesson_date?: string
+          note?: string | null
+          recitation?: string | null
+          revision?: string | null
+          score?: number | null
+          student_id?: string
+          tajweed?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_lessons_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           birth_date: string | null
@@ -1122,6 +1176,10 @@ export type Database = {
     Functions: {
       can_view_circle: {
         Args: { _circle_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_view_student: {
+        Args: { _student_id: string; _user_id: string }
         Returns: boolean
       }
       exam_can_view: { Args: { _owner: string }; Returns: boolean }

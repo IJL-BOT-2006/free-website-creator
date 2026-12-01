@@ -18,6 +18,8 @@ import { Route as AppCirclesRouteImport } from './routes/_app/circles'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppExamsRouteImport } from './routes/_app/exams'
 import { Route as AppLogsRouteImport } from './routes/_app/logs'
+import { Route as AppOldRecordsRouteImport } from './routes/_app/old-records'
+import { Route as AppRecordsRouteImport } from './routes/_app/records'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppRequestsRouteImport } from './routes/_app/requests'
 import { Route as AppResourcesRouteImport } from './routes/_app/resources'
@@ -71,6 +73,16 @@ const AppLogsRoute = AppLogsRouteImport.update({
   path: '/logs',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOldRecordsRoute = AppOldRecordsRouteImport.update({
+  id: '/old-records',
+  path: '/old-records',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRecordsRoute = AppRecordsRouteImport.update({
+  id: '/records',
+  path: '/records',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReportsRoute = AppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -121,6 +133,8 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/exams': typeof AppExamsRoute
   '/logs': typeof AppLogsRoute
+  '/old-records': typeof AppOldRecordsRoute
+  '/records': typeof AppRecordsRoute
   '/reports': typeof AppReportsRoute
   '/requests': typeof AppRequestsRoute
   '/resources': typeof AppResourcesRoute
@@ -139,6 +153,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/exams': typeof AppExamsRoute
   '/logs': typeof AppLogsRoute
+  '/old-records': typeof AppOldRecordsRoute
+  '/records': typeof AppRecordsRoute
   '/reports': typeof AppReportsRoute
   '/requests': typeof AppRequestsRoute
   '/resources': typeof AppResourcesRoute
@@ -159,6 +175,8 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/exams': typeof AppExamsRoute
   '/_app/logs': typeof AppLogsRoute
+  '/_app/old-records': typeof AppOldRecordsRoute
+  '/_app/records': typeof AppRecordsRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/requests': typeof AppRequestsRoute
   '/_app/resources': typeof AppResourcesRoute
@@ -179,6 +197,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/exams'
     | '/logs'
+    | '/old-records'
+    | '/records'
     | '/reports'
     | '/requests'
     | '/resources'
@@ -197,6 +217,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/exams'
     | '/logs'
+    | '/old-records'
+    | '/records'
     | '/reports'
     | '/requests'
     | '/resources'
@@ -216,6 +238,8 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/exams'
     | '/_app/logs'
+    | '/_app/old-records'
+    | '/_app/records'
     | '/_app/reports'
     | '/_app/requests'
     | '/_app/resources'
@@ -297,6 +321,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLogsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/old-records': {
+      id: '/_app/old-records'
+      path: '/old-records'
+      fullPath: '/old-records'
+      preLoaderRoute: typeof AppOldRecordsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/records': {
+      id: '/_app/records'
+      path: '/records'
+      fullPath: '/records'
+      preLoaderRoute: typeof AppRecordsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/reports': {
       id: '/_app/reports'
       path: '/reports'
@@ -364,6 +402,8 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppExamsRoute: typeof AppExamsRoute
   AppLogsRoute: typeof AppLogsRoute
+  AppOldRecordsRoute: typeof AppOldRecordsRoute
+  AppRecordsRoute: typeof AppRecordsRoute
   AppReportsRoute: typeof AppReportsRoute
   AppRequestsRoute: typeof AppRequestsRoute
   AppResourcesRoute: typeof AppResourcesRoute
@@ -381,6 +421,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppExamsRoute: AppExamsRoute,
   AppLogsRoute: AppLogsRoute,
+  AppOldRecordsRoute: AppOldRecordsRoute,
+  AppRecordsRoute: AppRecordsRoute,
   AppReportsRoute: AppReportsRoute,
   AppRequestsRoute: AppRequestsRoute,
   AppResourcesRoute: AppResourcesRoute,
