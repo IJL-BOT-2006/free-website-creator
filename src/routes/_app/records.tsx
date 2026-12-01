@@ -127,7 +127,7 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
 }
 
 type Draft = Omit<LessonRow, "id" | "student_id"> & { id?: string; _del?: boolean };
-const FIELDS: [keyof Draft, string][] = [["recitation", "التسميع"], ["revision", "المراجعة"], ["homework", "الواجب"], ["tajweed", "التجويد"]];
+const FIELDS: ["recitation" | "revision" | "homework" | "tajweed", string][] = [["recitation", "التسميع"], ["revision", "المراجعة"], ["homework", "الواجب"], ["tajweed", "التجويد"]];
 
 function MonthTable({ title, rows, studentId, onSaved, open: initOpen = false }:
   { title: string; rows: LessonRow[]; studentId: string; onSaved: () => void; open?: boolean }) {
@@ -156,7 +156,7 @@ function MonthTable({ title, rows, studentId, onSaved, open: initOpen = false }:
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const shown = useMemo(() => (edit ? draft : rows), [edit, draft, rows]);
+  const shown: Draft[] = useMemo(() => (edit ? draft : rows), [edit, draft, rows]);
 
   return (
     <section className="card-elegant overflow-hidden rounded-2xl">
