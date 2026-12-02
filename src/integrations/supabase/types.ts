@@ -732,6 +732,51 @@ export type Database = {
           },
         ]
       }
+      student_archives: {
+        Row: {
+          file_path: string
+          file_size: number
+          generated_at: string
+          id: string
+          lesson_count: number
+          source_hash: string
+          student_id: string
+          student_name: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          file_path: string
+          file_size: number
+          generated_at?: string
+          id?: string
+          lesson_count: number
+          source_hash: string
+          student_id: string
+          student_name: string
+          year: number
+        }
+        Update: {
+          file_path?: string
+          file_size?: number
+          generated_at?: string
+          id?: string
+          lesson_count?: number
+          source_hash?: string
+          student_id?: string
+          student_name?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_archives_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_attendance: {
         Row: {
           circle_id: string
@@ -848,14 +893,18 @@ export type Database = {
           created_at: string
           created_by: string | null
           homework: string | null
+          homework_score: number | null
           id: string
           lesson_date: string
           note: string | null
           recitation: string | null
+          recitation_score: number | null
           revision: string | null
+          revision_score: number | null
           score: number | null
           student_id: string
           tajweed: string | null
+          tajweed_score: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -863,28 +912,36 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           homework?: string | null
+          homework_score?: number | null
           id?: string
           lesson_date?: string
           note?: string | null
           recitation?: string | null
+          recitation_score?: number | null
           revision?: string | null
+          revision_score?: number | null
           score?: number | null
           student_id: string
           tajweed?: string | null
+          tajweed_score?: number | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
           homework?: string | null
+          homework_score?: number | null
           id?: string
           lesson_date?: string
           note?: string | null
           recitation?: string | null
+          recitation_score?: number | null
           revision?: string | null
+          revision_score?: number | null
           score?: number | null
           student_id?: string
           tajweed?: string | null
+          tajweed_score?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -1219,6 +1276,10 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      student_archive_pending: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       supervises_circle: {
         Args: { _circle_id: string; _user_id: string }
         Returns: boolean

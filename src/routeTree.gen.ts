@@ -28,6 +28,7 @@ import { Route as AppStudentsRouteImport } from './routes/_app/students'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeachersRouteImport } from './routes/_app/teachers'
 import { Route as ExamTokenRouteImport } from './routes/exam.$token'
+import { Route as ApiPublicStudentArchivesRouteImport } from './routes/api/public/student-archives'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -123,6 +124,12 @@ const ExamTokenRoute = ExamTokenRouteImport.update({
   path: '/exam/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStudentArchivesRoute =
+  ApiPublicStudentArchivesRouteImport.update({
+    id: '/api/public/student-archives',
+    path: '/api/public/student-archives',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AppTasksRoute
   '/teachers': typeof AppTeachersRoute
   '/exam/$token': typeof ExamTokenRoute
+  '/api/public/student-archives': typeof ApiPublicStudentArchivesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -163,6 +171,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof AppTasksRoute
   '/teachers': typeof AppTeachersRoute
   '/exam/$token': typeof ExamTokenRoute
+  '/api/public/student-archives': typeof ApiPublicStudentArchivesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -185,6 +194,7 @@ export interface FileRoutesById {
   '/_app/tasks': typeof AppTasksRoute
   '/_app/teachers': typeof AppTeachersRoute
   '/exam/$token': typeof ExamTokenRoute
+  '/api/public/student-archives': typeof ApiPublicStudentArchivesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/teachers'
     | '/exam/$token'
+    | '/api/public/student-archives'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/teachers'
     | '/exam/$token'
+    | '/api/public/student-archives'
   id:
     | '__root__'
     | '/'
@@ -248,12 +260,14 @@ export interface FileRouteTypes {
     | '/_app/tasks'
     | '/_app/teachers'
     | '/exam/$token'
+    | '/api/public/student-archives'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   ExamTokenRoute: typeof ExamTokenRoute
+  ApiPublicStudentArchivesRoute: typeof ApiPublicStudentArchivesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -391,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExamTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/student-archives': {
+      id: '/api/public/student-archives'
+      path: '/api/public/student-archives'
+      fullPath: '/api/public/student-archives'
+      preLoaderRoute: typeof ApiPublicStudentArchivesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -438,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   ExamTokenRoute: ExamTokenRoute,
+  ApiPublicStudentArchivesRoute: ApiPublicStudentArchivesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

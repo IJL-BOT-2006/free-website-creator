@@ -15,6 +15,13 @@
       "when": 1796132043241,
       "tag": "0001_student_lessons",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796183677915,
+      "tag": "0002_automatic_student_archives",
+      "breakpoints": true
     }
   ]
 }

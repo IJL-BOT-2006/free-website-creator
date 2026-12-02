@@ -1,0 +1,13 @@
+ALTER TABLE public.student_lessons ADD COLUMN recitation_score numeric CHECK (recitation_score BETWEEN 0 AND 10), ADD COLUMN revision_score numeric CHECK (revision_score BETWEEN 0 AND 10), ADD COLUMN homework_score numeric CHECK (homework_score BETWEEN 0 AND 10), ADD COLUMN tajweed_score numeric CHECK (tajweed_score BETWEEN 0 AND 10);
+CREATE TABLE public.student_archives (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE, year integer NOT NULL, student_name text NOT NULL, lesson_count integer NOT NULL, source_hash text NOT NULL, file_path text NOT NULL, file_size integer NOT NULL, generated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(student_id,year));
+GRANT SELECT ON public.student_archives TO authenticated;
+GRANT ALL ON public.student_archives TO service_role;
+ALTER TABLE public.student_archives ENABLE ROW LEVEL SECURITY;
+CREATE POLICY student_archives_read ON public.student_archives FOR SELECT TO authenticated USING(public.can_view_student(auth.uid(), student_id));
+CREATE POLICY student_archive_files_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='student-archives' AND EXISTS(SELECT 1 FROM public.student_archives a WHERE a.file_path=name AND public.can_view_student(auth.uid(),a.student_id)));
+CREATE FUNCTION public.student_archive_pending() RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path=public AS $$
+WITH grouped AS (SELECT s.id AS student_id, extract(year FROM l.lesson_date)::integer AS year, s.full_name AS student_name, s.birth_date, s.level, s.enrolled_at, c.name AS circle_name, jsonb_agg(to_jsonb(l) ORDER BY l.lesson_date,l.id) AS rows FROM public.student_lessons l JOIN public.students s ON s.id=l.student_id LEFT JOIN public.circles c ON c.id=s.circle_id WHERE l.lesson_date < date_trunc('year',now() AT TIME ZONE 'Asia/Riyadh')::date GROUP BY s.id,extract(year FROM l.lesson_date),c.name), hashed AS (SELECT g.*,md5(to_jsonb(g)::text) AS source_hash FROM grouped g)
+SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM (SELECT h.* FROM hashed h LEFT JOIN public.student_archives a ON a.student_id=h.student_id AND a.year=h.year WHERE a.id IS NULL OR a.source_hash<>h.source_hash ORDER BY h.year,h.student_id LIMIT 5) x;
+$$;
+REVOKE ALL ON FUNCTION public.student_archive_pending() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.student_archive_pending() TO service_role;

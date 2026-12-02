@@ -2,13 +2,42 @@ export type LessonRow = {
   id: string; student_id: string; lesson_date: string;
   recitation: string | null; revision: string | null; homework: string | null;
   tajweed: string | null; note: string | null; score: number | null;
+  recitation_score?: number | null; revision_score?: number | null;
+  homework_score?: number | null; tajweed_score?: number | null;
 };
+
+export const RECORD_AREAS = [
+  { key: 'recitation', score: 'recitation_score', label: 'التسميع', tone: 'bg-primary' },
+  { key: 'revision', score: 'revision_score', label: 'المراجعة', tone: 'bg-info' },
+  { key: 'homework', score: 'homework_score', label: 'الواجب', tone: 'bg-warning' },
+  { key: 'tajweed', score: 'tajweed_score', label: 'التجويد', tone: 'bg-chart-5' },
+] as const;
+
+export function areaProgress(rows: LessonRow[], score: typeof RECORD_AREAS[number]['score']) {
+  return progressPercent(rows.map(r => ({ score: r[score] ?? null })));
+}
+
+export function validateLesson(row: LessonRow | Omit<LessonRow, 'id' | 'student_id'>, month: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(row.lesson_date) || Number.isNaN(Date.parse(`${row.lesson_date}T12:00:00Z`)) || new Date(`${row.lesson_date}T12:00:00Z`).toISOString().slice(0, 10) !== row.lesson_date) throw new Error('أدخلي تاريخًا صحيحًا');
+  if (monthKey(row.lesson_date) !== month) throw new Error('تاريخ الدرس يجب أن يكون ضمن الشهر المحدد');
+  for (const value of [row.score, ...RECORD_AREAS.map(a => row[a.score])]) {
+    if (value != null && (!Number.isFinite(value) || value < 0 || value > 10)) throw new Error('التقييم بين ٠ و١٠');
+  }
+}
+
+export function recordYear(date = new Date()) {
+  return Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Riyadh' }).format(date));
+}
+
+export function isArchiveYear(year: number, date = new Date()) {
+  return Number.isInteger(year) && year < recordYear(date);
+}
 
 export const monthKey = (d: string) => d.slice(0, 7);
 
 /** متوسط التقييم من ١٠ كنسبة مئوية؛ الدروس بلا تقييم لا تُحسب */
 export function progressPercent(rows: Pick<LessonRow, "score">[]): number | null {
-  const s = rows.map((r) => r.score).filter((v): v is number => v !== null && v !== undefined);
+  const s = rows.map((r) => r.score).filter((v): v is number => v != null && Number.isFinite(Number(v)));
   if (!s.length) return null;
   return Math.round((s.reduce((a, b) => a + Number(b), 0) / s.length) * 10);
 }
