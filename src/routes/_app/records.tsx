@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Pencil, Plus, Save, Search, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
+import { ChevronDown, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,7 @@ import { useCircles, useStudents } from "@/lib/queries";
 import { formatDate } from "@/lib/constants";
 import { dayName, groupByMonth, monthKey, progressPercent, type LessonRow } from "@/lib/student-record";
 import { EmptyState, PageHeader } from "@/components/page-parts";
-import { ProgressRing } from "@/components/mini-charts";
+import { StudentProgress } from "@/components/student-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -81,8 +81,6 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
   const months = groupByMonth(rows);
   const current = monthKey(new Date().toISOString().slice(0, 10));
   const prevKey = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(d.toISOString().slice(0, 10)); })();
-  const cur = progressPercent(months.get(current) ?? []);
-  const prev = progressPercent(months.get(prevKey) ?? []);
   const older = [...months.keys()].filter((k) => k !== current).reverse();
 
   return (
@@ -98,20 +96,7 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
         ))}
       </section>
 
-      <section className="card-elegant flex flex-wrap items-center gap-6 rounded-2xl p-5">
-        <ProgressRing value={cur ?? 0} size={84} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted-foreground">نسبة تقدّم هذا الشهر</p>
-          <p className="font-display text-2xl font-extrabold">{cur === null ? "لا تقييم بعد" : `${cur}٪`}</p>
-          {cur !== null && prev !== null && (
-            <p className={`mt-1 flex items-center gap-1 text-sm ${cur >= prev ? "text-success" : "text-destructive"}`}>
-              {cur >= prev ? <TrendingUp className="size-4" /> : <TrendingDown className="size-4" />}
-              {cur >= prev ? "تحسّنت" : "تراجعت"} {Math.abs(cur - prev)}٪ عن الشهر الماضي ({prev}٪)
-            </p>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">{(months.get(current) ?? []).length} درس هذا الشهر</p>
-      </section>
+      <StudentProgress rows={months.get(current) ?? []} previous={months.get(prevKey) ?? []} month={monthLabel(current)} />
 
       {isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : (
         <MonthTable title={`${monthLabel(current)} — الشهر الحالي`} rows={months.get(current) ?? []} studentId={student.id}
@@ -127,7 +112,9 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
 }
 
 type Draft = Omit<LessonRow, "id" | "student_id"> & { id?: string; _del?: boolean };
-const FIELDS: ["recitation" | "revision" | "homework" | "tajweed", string][] = [["recitation", "التسميع"], ["revision", "المراجعة"], ["homework", "الواجب"], ["tajweed", "التجويد"]];
+type AreaKey = "recitation" | "revision" | "homework" | "tajweed";
+const FIELDS: [AreaKey, string][] = [["recitation", "التسميع"], ["revision", "المراجعة"], ["homework", "الواجب"], ["tajweed", "التجويد"]];
+const scoreKey = (k: AreaKey) => `${k}_score` as const;
 
 function MonthTable({ title, rows, studentId, onSaved, open: initOpen = false }:
   { title: string; rows: LessonRow[]; studentId: string; onSaved: () => void; open?: boolean }) {
@@ -137,12 +124,12 @@ function MonthTable({ title, rows, studentId, onSaved, open: initOpen = false }:
   const pct = progressPercent(rows);
   const start = () => { setDraft(rows.map((r) => ({ ...r }))); setEdit(true); setOpen(true); };
   const set = (i: number, k: keyof Draft, v: string) =>
-    setDraft((d) => d.map((r, j) => (j === i ? { ...r, [k]: k === "score" ? (v === "" ? null : Number(v)) : v || null } : r)));
+    setDraft((d) => d.map((r, j) => (j === i ? { ...r, [k]: String(k).endsWith("score") ? (v === "" ? null : Number(v)) : v || null } : r)));
 
   const save = useMutation({
     mutationFn: async () => {
       for (const r of draft) {
-        if (r.score !== null && (r.score < 0 || r.score > 10)) throw new Error("التقييم بين ٠ و١٠");
+        for (const v of [r.score, ...FIELDS.map(([k]) => r[scoreKey(k)])]) if (v != null && (!Number.isFinite(v) || v < 0 || v > 10)) throw new Error("التقييم بين ٠ و١٠");
         if (!r.lesson_date) throw new Error("التاريخ مطلوب");
       }
       const dels = draft.filter((r) => r._del && r.id).map((r) => r.id!);
@@ -177,7 +164,7 @@ function MonthTable({ title, rows, studentId, onSaved, open: initOpen = false }:
       </div>
       {open && (
         <div className="overflow-x-auto">
-          <table className="table-elegant w-full min-w-[820px] text-sm">
+          <table className="table-elegant w-full min-w-[1080px] text-sm">
             <thead><tr>
               <th className="w-32">التاريخ</th><th className="w-20">اليوم</th>
               {FIELDS.map(([, l]) => <th key={l}>{l}</th>)}
@@ -192,7 +179,12 @@ function MonthTable({ title, rows, studentId, onSaved, open: initOpen = false }:
                   <td>{edit ? <Input type="date" value={r.lesson_date} onChange={(e) => set(i, "lesson_date", e.target.value)} className="h-8" /> : formatDate(r.lesson_date)}</td>
                   <td className="text-muted-foreground">{r.lesson_date ? dayName(r.lesson_date) : ""}</td>
                   {FIELDS.map(([k]) => (
-                    <td key={k}>{edit ? <Input value={(r[k] as string) ?? ""} onChange={(e) => set(i, k, e.target.value)} className="h-8" /> : (r[k] as string) || "—"}</td>
+                    <td key={k}>{edit ? (
+                      <div className="flex gap-1"><Input value={(r[k] as string) ?? ""} onChange={(e) => set(i, k, e.target.value)} className="h-8 min-w-0" placeholder="ماذا أنجزت؟" />
+                        <Input type="number" min={0} max={10} step={0.5} aria-label={`تقييم ${k}`} value={r[scoreKey(k)] ?? ""} onChange={(e) => set(i, scoreKey(k), e.target.value)} className="h-8 w-16 shrink-0" placeholder="/١٠" /></div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2"><span>{(r[k] as string) || "—"}</span>{r[scoreKey(k)] != null && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{r[scoreKey(k)]}/١٠</span>}</div>
+                    )}</td>
                   ))}
                   <td>{edit ? <Input type="number" min={0} max={10} step={0.5} value={r.score ?? ""} onChange={(e) => set(i, "score", e.target.value)} className="h-8" /> : r.score ?? "—"}</td>
                   <td>{edit ? <Input value={r.note ?? ""} onChange={(e) => set(i, "note", e.target.value)} className="h-8" /> : r.note || "—"}</td>
