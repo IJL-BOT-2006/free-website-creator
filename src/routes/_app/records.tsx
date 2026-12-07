@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, ChevronDown, NotebookPen, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +12,6 @@ import { EmptyState, PageHeader } from "@/components/page-parts";
 import { StudentProgress } from "@/components/student-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { saveStudentMonth } from "@/lib/student-record.functions";
 
 export const Route = createFileRoute("/_app/records")({
   head: () => ({ meta: [
@@ -128,7 +126,6 @@ const scoreKey = (k: AreaKey) => `${k}_score` as const;
 const emptyDraft = (month: string): Draft => ({ lesson_date: month === monthKey(new Date().toISOString().slice(0, 10)) ? new Date().toISOString().slice(0, 10) : `${month}-01`, recitation: null, revision: null, homework: null, tajweed: null, note: null, score: null, recitation_score: null, revision_score: null, homework_score: null, tajweed_score: null });
 
 function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = false }: { month: string; title: string; rows: LessonRow[]; studentId: string; onSaved: () => void; open?: boolean }) {
-  const saveMonth = useServerFn(saveStudentMonth);
   const [open, setOpen] = useState(initOpen);
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState<Draft[]>([]);
@@ -139,7 +136,12 @@ function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = f
   const save = useMutation({
     mutationFn: async () => {
       for (const r of draft.filter((r) => !r._del)) validateLesson({ ...r, id: r.id ?? "", student_id: studentId }, month);
-      await saveMonth({ data: { studentId, month, rows: draft } });
+      const dels = draft.flatMap((r) => r._del && r.id ? [r.id] : []);
+      if (dels.length) { const { error } = await supabase.from("student_lessons").delete().in("id", dels); if (error) throw error; }
+      const keep = draft.filter((r) => !r._del).map(({ _del, ...r }) => ({ ...r, student_id: studentId }));
+      const upd = keep.filter((r) => r.id), ins = keep.filter((r) => !r.id).map(({ id, ...r }) => r);
+      if (upd.length) { const { error } = await supabase.from("student_lessons").upsert(upd); if (error) throw error; }
+      if (ins.length) { const { error } = await supabase.from("student_lessons").insert(ins); if (error) throw error; }
     },
     onSuccess: () => { toast.success("حُفظ سجل الشهر"); setEdit(false); onSaved(); },
     onError: (e: Error) => toast.error(e.message),

@@ -12,5 +12,4 @@
 - Trial exams use isolated `exam_*` tables and capability-checked database functions, with immutable server-side attempt snapshots, so public students never receive answer keys or other attempts.
 - Question count is constrained by distinct approved questions, never by the number of question formats, so teachers may reuse formats without duplicating questions.
 - Noorani reading uses source-backed items and conservative speech transcription checks, not an automated claim of tajweed assessment.
-- Student month edits are saved through one authenticated transactional database function, so a failed save cannot leave a partially changed month.
 - Persist curated question-bank source data in project files before importing it, so sandbox resets cannot erase completed curriculum work.
