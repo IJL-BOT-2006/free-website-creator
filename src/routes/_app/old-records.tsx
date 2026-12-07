@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_app/old-records")({
-  head: () => ({ meta: [{ title: "السجلات القديمة — مقرأة حبل الله المتين" }] }),
+  head: () => ({ meta: [{ title: "السجلات القديمة — مقرأة حبل الله المتين" }, { name: "description", content: "ملفات المتابعة السنوية المحفوظة لطالبات المقرأة." }, { property: "og:title", content: "السجلات القديمة — مقرأة حبل الله المتين" }, { property: "og:description", content: "أرشيف سنوي خاص لدروس الطالبات وتقييماتهن." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: OldRecords,
 });
 
@@ -18,7 +18,7 @@ type ArchiveRow = { id: string; student_id: string; year: number; student_name: 
 
 function OldRecords() {
   const [q, setQ] = useState("");
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading, error, refetch } = useQuery({
     queryKey: ["student_archives"],
     queryFn: async () => {
       const { data, error } = await supabase.from("student_archives").select("*").order("year", { ascending: false }).order("student_name");
@@ -41,9 +41,10 @@ function OldRecords() {
   return (
     <div>
       <PageHeader title="السجلات القديمة" description="عند انتهاء كل سنة يُحفظ سجل كل طالبة تلقائيًا كملف PDF هنا، بلا أي متابعة منكِ." />
+      {error && <div role="alert" className="mb-5 flex items-center gap-3 text-sm text-destructive"><span>تعذر تحميل الملفات المحفوظة</span><Button variant="outline" onClick={() => void refetch()}>إعادة المحاولة</Button></div>}
       <div className="relative mb-5 max-w-md">
         <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحثي باسم الطالبة" className="pr-9" />
+        <Input aria-label="البحث في السجلات القديمة" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحثي باسم الطالبة" className="pr-9" />
       </div>
       {isLoading ? <p className="text-sm text-muted-foreground">جارٍ التحميل…</p> : years.length === 0 ? (
         <EmptyState title="لا سجلات محفوظة بعد" description="تظهر هنا سجلات السنوات المنتهية تلقائيًا." />

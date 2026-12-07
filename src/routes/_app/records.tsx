@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, ChevronDown, NotebookPen, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ import { EmptyState, PageHeader } from "@/components/page-parts";
 import { StudentProgress } from "@/components/student-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { saveStudentMonth } from "@/lib/student-record.functions";
 
 export const Route = createFileRoute("/_app/records")({
   head: () => ({ meta: [
@@ -79,12 +81,11 @@ type Student = ReturnType<typeof useStudents>["data"] extends (infer T)[] | unde
 
 function StudentRecord({ student, circleName, onBack }: { student: Student; circleName: string; onBack: () => void }) {
   const qc = useQueryClient();
-  const since = new Date(); since.setFullYear(since.getFullYear() - 1); since.setDate(1);
   const key = ["student_lessons", student.id];
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], isLoading, error, refetch } = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await supabase.from("student_lessons").select("*").eq("student_id", student.id).gte("lesson_date", since.toISOString().slice(0, 10)).order("lesson_date");
+      const { data, error } = await supabase.from("student_lessons").select("*").eq("student_id", student.id).order("lesson_date");
       if (error) throw error;
       return data as LessonRow[];
     },
@@ -105,13 +106,15 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
           <div className="flex items-center gap-2 rounded-xl bg-background/70 px-3 py-2 text-xs text-muted-foreground"><CalendarDays className="size-4 text-primary" />بدأت في {formatDate(student.enrolled_at)}</div>
         </div>
         <dl className="relative mt-6 grid grid-cols-2 gap-3 border-t border-border/70 pt-5 sm:grid-cols-4">
-          {[["العمر", ageOf(student.birth_date)], ["تاريخ الميلاد", formatDate(student.birth_date)], ["الحلقة", circleName], ["الدروس هذا العام", String(rows.length)]].map(([l, v]) => <div key={l}><dt className="text-xs text-muted-foreground">{l}</dt><dd className="mt-1 truncate text-sm font-semibold">{v}</dd></div>)}
+          {[["العمر", ageOf(student.birth_date)], ["تاريخ الميلاد", formatDate(student.birth_date)], ["الحلقة", circleName], ["إجمالي الدروس", String(rows.length)]].map(([l, v]) => <div key={l}><dt className="text-xs text-muted-foreground">{l}</dt><dd className="mt-1 truncate text-sm font-semibold">{v}</dd></div>)}
         </dl>
       </section>
 
       <StudentProgress rows={months.get(current) ?? []} previous={months.get(prevKey) ?? []} month={monthLabel(current)} />
 
-      {isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الدروس…</p> : <MonthTable month={current} title={`${monthLabel(current)} — الشهر الحالي`} rows={months.get(current) ?? []} studentId={student.id} onSaved={() => qc.invalidateQueries({ queryKey: key })} open />}
+      {error && <div role="alert" className="flex items-center gap-3 border border-destructive/30 p-4 text-sm text-destructive"><span>تعذر تحميل السجل؛ لا تعدّلي البيانات قبل إعادة المحاولة.</span><Button variant="outline" onClick={() => void refetch()}>إعادة المحاولة</Button></div>}
+
+      {isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الدروس…</p> : !error && <MonthTable month={current} title={`${monthLabel(current)} — الشهر الحالي`} rows={months.get(current) ?? []} studentId={student.id} onSaved={() => qc.invalidateQueries({ queryKey: key })} open />}
       {older.map((k) => <MonthTable key={k} month={k} title={monthLabel(k)} rows={months.get(k) ?? []} studentId={student.id} onSaved={() => qc.invalidateQueries({ queryKey: key })} />)}
       {!isLoading && older.length === 0 && <p className="text-center text-xs text-muted-foreground">تُحفظ السنوات المنتهية تلقائيًا في «السجلات القديمة».</p>}
     </div>
@@ -125,6 +128,7 @@ const scoreKey = (k: AreaKey) => `${k}_score` as const;
 const emptyDraft = (month: string): Draft => ({ lesson_date: month === monthKey(new Date().toISOString().slice(0, 10)) ? new Date().toISOString().slice(0, 10) : `${month}-01`, recitation: null, revision: null, homework: null, tajweed: null, note: null, score: null, recitation_score: null, revision_score: null, homework_score: null, tajweed_score: null });
 
 function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = false }: { month: string; title: string; rows: LessonRow[]; studentId: string; onSaved: () => void; open?: boolean }) {
+  const saveMonth = useServerFn(saveStudentMonth);
   const [open, setOpen] = useState(initOpen);
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState<Draft[]>([]);
@@ -135,12 +139,7 @@ function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = f
   const save = useMutation({
     mutationFn: async () => {
       for (const r of draft.filter((r) => !r._del)) validateLesson({ ...r, id: r.id ?? "", student_id: studentId }, month);
-      const dels = draft.filter((r) => r._del && r.id).map((r) => r.id!);
-      if (dels.length) { const { error } = await supabase.from("student_lessons").delete().in("id", dels); if (error) throw error; }
-      const keep = draft.filter((r) => !r._del).map(({ _del, ...r }) => ({ ...r, student_id: studentId }));
-      const upd = keep.filter((r) => r.id), ins = keep.filter((r) => !r.id).map(({ id, ...r }) => r);
-      if (upd.length) { const { error } = await supabase.from("student_lessons").upsert(upd); if (error) throw error; }
-      if (ins.length) { const { error } = await supabase.from("student_lessons").insert(ins); if (error) throw error; }
+      await saveMonth({ data: { studentId, month, rows: draft } });
     },
     onSuccess: () => { toast.success("حُفظ سجل الشهر"); setEdit(false); onSaved(); },
     onError: (e: Error) => toast.error(e.message),
