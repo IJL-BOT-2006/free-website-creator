@@ -1,0 +1,11 @@
+# Noorani reading-item verification notes
+
+126 selected items; all 17 lesson IDs represented; no missing lessons. Basmalah is included in l0-01 (PDF page 8). source_page is the 1-based PDF page, not the printed book page (printed page is two less for these pages).
+
+Method: rendered and visually inspected PDF pages 8, 9, 11–16, 18, 20, 21, 24, 25, 27–29. The curriculum review document supplied the preliminary lesson map; items were selected from the actual page images, not its example questions. Lessons beginning partway down a page were distinguished from the preceding lesson's continuation. In particular l0-15 continues at the top of PDF page 28, above the l0-16 heading.
+
+Scope: a conservative sample, not a complete transcription or teacher-approved assessment bank. verified:true means visually checked against the scan, not approval of pronunciation or an automated speech score. Excluded uncertain items rather than filling the complete exercise grids. No project files changed.
+
+Encoding: ordinary Unicode Arabic letters and combining vowel marks; source colors, calligraphic stretching and glyph variants are not reproduced. Printed small alif and small waw are represented with U+0670 and U+06E5; madd marks on disconnected letters use U+0653. Sukun is represented with U+0652. The calligraphic basmalah is represented as ordinary Arabic text with its vocalization, not as a facsimile. A suitable Quranic-capable font and visual UI review remain necessary, especially for the small-letter exercises and madd marks.
+
+Speech limitations: general-purpose Arabic speech recognition expects ordinary connected words, may substitute plausible words for isolated letters or nonsense practice syllables, and generally does not output or reliably distinguish vowel marks, tanwin, shadda, sukun, small-letter notation or madd duration. Letter-name reading differs from reading a letter's sound with its vowel. A matching recognized spelling does not establish correct makhraj, sifat, ghunnah, length, or tajweed. Do not mark an attempt wrong or award verified recitation accuracy from transcript equality alone. Use teacher review or a validated specialized recitation/phoneme assessment pipeline; preserve uncertain attempts as unscored/review-needed. This task did not test a microphone or speech-recognition engine.

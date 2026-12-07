@@ -1,0 +1,884 @@
+[
+  {
+    "id": "noorani-l0-01-001",
+    "lesson_id": "l0-01",
+    "text": "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-002",
+    "lesson_id": "l0-01",
+    "text": "ا",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-003",
+    "lesson_id": "l0-01",
+    "text": "ب",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-004",
+    "lesson_id": "l0-01",
+    "text": "ت",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-005",
+    "lesson_id": "l0-01",
+    "text": "ث",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-006",
+    "lesson_id": "l0-01",
+    "text": "ج",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-007",
+    "lesson_id": "l0-01",
+    "text": "ح",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-01-008",
+    "lesson_id": "l0-01",
+    "text": "خ",
+    "source_page": 8,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-02-001",
+    "lesson_id": "l0-02",
+    "text": "لا",
+    "source_page": 9,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-02-002",
+    "lesson_id": "l0-02",
+    "text": "با",
+    "source_page": 9,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-02-003",
+    "lesson_id": "l0-02",
+    "text": "بلب",
+    "source_page": 9,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-02-004",
+    "lesson_id": "l0-02",
+    "text": "كب",
+    "source_page": 9,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-02-005",
+    "lesson_id": "l0-02",
+    "text": "بكت",
+    "source_page": 9,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-02-006",
+    "lesson_id": "l0-02",
+    "text": "نبل",
+    "source_page": 9,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-001",
+    "lesson_id": "l0-03",
+    "text": "الٓمٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-002",
+    "lesson_id": "l0-03",
+    "text": "الٓمٓصٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-003",
+    "lesson_id": "l0-03",
+    "text": "الٓرٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-004",
+    "lesson_id": "l0-03",
+    "text": "طه",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-005",
+    "lesson_id": "l0-03",
+    "text": "يسٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-006",
+    "lesson_id": "l0-03",
+    "text": "صٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-007",
+    "lesson_id": "l0-03",
+    "text": "قٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-03-008",
+    "lesson_id": "l0-03",
+    "text": "نٓ",
+    "source_page": 11,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-001",
+    "lesson_id": "l0-04",
+    "text": "أَ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-002",
+    "lesson_id": "l0-04",
+    "text": "إِ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-003",
+    "lesson_id": "l0-04",
+    "text": "أُ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-004",
+    "lesson_id": "l0-04",
+    "text": "هَ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-005",
+    "lesson_id": "l0-04",
+    "text": "هِ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-006",
+    "lesson_id": "l0-04",
+    "text": "هُ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-007",
+    "lesson_id": "l0-04",
+    "text": "عَ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-04-008",
+    "lesson_id": "l0-04",
+    "text": "عِ",
+    "source_page": 12,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-001",
+    "lesson_id": "l0-05",
+    "text": "مًا",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-002",
+    "lesson_id": "l0-05",
+    "text": "مٍ",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-003",
+    "lesson_id": "l0-05",
+    "text": "مٌ",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-004",
+    "lesson_id": "l0-05",
+    "text": "بًا",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-005",
+    "lesson_id": "l0-05",
+    "text": "بٍ",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-006",
+    "lesson_id": "l0-05",
+    "text": "بٌ",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-007",
+    "lesson_id": "l0-05",
+    "text": "وًا",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-05-008",
+    "lesson_id": "l0-05",
+    "text": "وٍ",
+    "source_page": 13,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-001",
+    "lesson_id": "l0-06",
+    "text": "أَبَدًا",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-002",
+    "lesson_id": "l0-06",
+    "text": "أَحَدٌ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-003",
+    "lesson_id": "l0-06",
+    "text": "أَخَذَ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-004",
+    "lesson_id": "l0-06",
+    "text": "أَمَرَ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-005",
+    "lesson_id": "l0-06",
+    "text": "بَخِلَ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-006",
+    "lesson_id": "l0-06",
+    "text": "جَعَلَ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-007",
+    "lesson_id": "l0-06",
+    "text": "حَسَدَ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-06-008",
+    "lesson_id": "l0-06",
+    "text": "حَشَرَ",
+    "source_page": 14,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-001",
+    "lesson_id": "l0-07",
+    "text": "بَٰ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-002",
+    "lesson_id": "l0-07",
+    "text": "يَٰ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-003",
+    "lesson_id": "l0-07",
+    "text": "رَٰ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-004",
+    "lesson_id": "l0-07",
+    "text": "مَٰ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-005",
+    "lesson_id": "l0-07",
+    "text": "لَٰ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-006",
+    "lesson_id": "l0-07",
+    "text": "وَٰ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-007",
+    "lesson_id": "l0-07",
+    "text": "وُۥ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-07-008",
+    "lesson_id": "l0-07",
+    "text": "هُۥ",
+    "source_page": 15,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-001",
+    "lesson_id": "l0-08",
+    "text": "بَا",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-002",
+    "lesson_id": "l0-08",
+    "text": "بُو",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-003",
+    "lesson_id": "l0-08",
+    "text": "بِي",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-004",
+    "lesson_id": "l0-08",
+    "text": "تَا",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-005",
+    "lesson_id": "l0-08",
+    "text": "تُو",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-006",
+    "lesson_id": "l0-08",
+    "text": "تِي",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-007",
+    "lesson_id": "l0-08",
+    "text": "ثَا",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-08-008",
+    "lesson_id": "l0-08",
+    "text": "ثُو",
+    "source_page": 16,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-001",
+    "lesson_id": "l0-09",
+    "text": "أَيْنَ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-002",
+    "lesson_id": "l0-09",
+    "text": "جُوعٍ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-003",
+    "lesson_id": "l0-09",
+    "text": "خَوْفٍ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-004",
+    "lesson_id": "l0-09",
+    "text": "قَالَ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-005",
+    "lesson_id": "l0-09",
+    "text": "كَانَ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-006",
+    "lesson_id": "l0-09",
+    "text": "كَيْفَ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-007",
+    "lesson_id": "l0-09",
+    "text": "لَيْسَ",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-09-008",
+    "lesson_id": "l0-09",
+    "text": "نَارًا",
+    "source_page": 18,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-001",
+    "lesson_id": "l0-10",
+    "text": "أَبْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-002",
+    "lesson_id": "l0-10",
+    "text": "إِبْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-003",
+    "lesson_id": "l0-10",
+    "text": "أُبْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-004",
+    "lesson_id": "l0-10",
+    "text": "أَتْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-005",
+    "lesson_id": "l0-10",
+    "text": "إِتْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-006",
+    "lesson_id": "l0-10",
+    "text": "أُتْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-007",
+    "lesson_id": "l0-10",
+    "text": "أَثْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-10-008",
+    "lesson_id": "l0-10",
+    "text": "إِثْ",
+    "source_page": 20,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-001",
+    "lesson_id": "l0-11",
+    "text": "أَنْتَ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-002",
+    "lesson_id": "l0-11",
+    "text": "بَعْدُ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-003",
+    "lesson_id": "l0-11",
+    "text": "بَطْشَ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-004",
+    "lesson_id": "l0-11",
+    "text": "سَعْيَ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-005",
+    "lesson_id": "l0-11",
+    "text": "كُنْتُ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-006",
+    "lesson_id": "l0-11",
+    "text": "لَسْتَ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-007",
+    "lesson_id": "l0-11",
+    "text": "جَمْعًا",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-11-008",
+    "lesson_id": "l0-11",
+    "text": "حَبْلٌ",
+    "source_page": 21,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-12-001",
+    "lesson_id": "l0-12",
+    "text": "أَبَّ",
+    "source_page": 24,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-12-002",
+    "lesson_id": "l0-12",
+    "text": "إِبَّ",
+    "source_page": 24,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-12-003",
+    "lesson_id": "l0-12",
+    "text": "أُبَّ",
+    "source_page": 24,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-12-004",
+    "lesson_id": "l0-12",
+    "text": "أَبِّ",
+    "source_page": 24,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-12-005",
+    "lesson_id": "l0-12",
+    "text": "إِبِّ",
+    "source_page": 24,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-12-006",
+    "lesson_id": "l0-12",
+    "text": "أُبِّ",
+    "source_page": 24,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-001",
+    "lesson_id": "l0-13",
+    "text": "بُرِّزَ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-002",
+    "lesson_id": "l0-13",
+    "text": "حُصِّلَ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-003",
+    "lesson_id": "l0-13",
+    "text": "صَدَّقَ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-004",
+    "lesson_id": "l0-13",
+    "text": "عَدَّدَهُ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-005",
+    "lesson_id": "l0-13",
+    "text": "قَدَّرَ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-006",
+    "lesson_id": "l0-13",
+    "text": "كَذَّبَ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-007",
+    "lesson_id": "l0-13",
+    "text": "نَعَّمَ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-13-008",
+    "lesson_id": "l0-13",
+    "text": "ذَرَّةٍ",
+    "source_page": 25,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-001",
+    "lesson_id": "l0-14",
+    "text": "مَرُّوا",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-002",
+    "lesson_id": "l0-14",
+    "text": "رَبِّي",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-003",
+    "lesson_id": "l0-14",
+    "text": "مُدَّتْ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-004",
+    "lesson_id": "l0-14",
+    "text": "حُقَّتْ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-005",
+    "lesson_id": "l0-14",
+    "text": "خَفَّتْ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-006",
+    "lesson_id": "l0-14",
+    "text": "تَبَّتْ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-14-007",
+    "lesson_id": "l0-14",
+    "text": "قَدَّمَتْ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-15-001",
+    "lesson_id": "l0-15",
+    "text": "يَزَّكَّىٰ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-15-002",
+    "lesson_id": "l0-15",
+    "text": "يَذَّكَّرُ",
+    "source_page": 27,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-15-003",
+    "lesson_id": "l0-15",
+    "text": "الْمُدَّثِّرُ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-15-004",
+    "lesson_id": "l0-15",
+    "text": "الْمُزَّمِّلُ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-15-005",
+    "lesson_id": "l0-15",
+    "text": "عِلِّيِّينَ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-15-006",
+    "lesson_id": "l0-15",
+    "text": "عِلِّيُّونَ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-16-001",
+    "lesson_id": "l0-16",
+    "text": "ضَالًّا",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-16-002",
+    "lesson_id": "l0-16",
+    "text": "دَابَّةٍ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-16-003",
+    "lesson_id": "l0-16",
+    "text": "حَاجَّكَ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-16-004",
+    "lesson_id": "l0-16",
+    "text": "حَاجُّوكَ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-16-005",
+    "lesson_id": "l0-16",
+    "text": "لَضَالُّونَ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-16-006",
+    "lesson_id": "l0-16",
+    "text": "جَاءَتْ",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-002",
+    "lesson_id": "l0-17",
+    "text": "إِلَيْنَا",
+    "source_page": 28,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-003",
+    "lesson_id": "l0-17",
+    "text": "خَيْرًا",
+    "source_page": 29,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-004",
+    "lesson_id": "l0-17",
+    "text": "شَرًّا",
+    "source_page": 29,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-005",
+    "lesson_id": "l0-17",
+    "text": "مِيقَاتًا",
+    "source_page": 29,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-006",
+    "lesson_id": "l0-17",
+    "text": "يَوْمَ",
+    "source_page": 29,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-007",
+    "lesson_id": "l0-17",
+    "text": "يَعْمَلْ",
+    "source_page": 29,
+    "verified": true
+  },
+  {
+    "id": "noorani-l0-17-008",
+    "lesson_id": "l0-17",
+    "text": "يَصْدُرُ",
+    "source_page": 29,
+    "verified": true
+  }
+]
