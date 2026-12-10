@@ -375,3 +375,24 @@
   box-shadow: var(--shadow-luxe);
 }
 
+
+/* Responsive refinements for the existing visual identity. */
+.app-content :where(.card-panel,.card-luxe,.glass-panel) { min-inline-size: 0; max-inline-size: 100%; }
+.app-content :where(h1,h2,h3,p,td) { overflow-wrap: anywhere; }
+.app-content :where(.overflow-x-auto,.overflow-auto) { max-inline-size: 100%; overscroll-behavior-inline: contain; }
+.table-elegant tbody td { overflow-wrap: normal; }
+@media (max-width: 639px) {
+  .table-elegant thead th, .table-elegant tbody td { padding: .625rem .75rem; }
+  .table-elegant { min-inline-size: max-content; }
+  .table-elegant td { max-inline-size: 16rem; white-space: normal; overflow-wrap: anywhere; }
+  .page-aura { width: min(22rem, 90vw); height: 16rem; filter: blur(48px); }
+  .app-content { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) {
+  .app-shell button:where(:not([role="checkbox"]):not([role="radio"])),
+  [role="dialog"] button:where(:not([role="checkbox"]):not([role="radio"])) { min-block-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .rise-in { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
