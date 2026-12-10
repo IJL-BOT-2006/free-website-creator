@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ROLE_LABELS, type AppRole } from "@/lib/constants";
 
@@ -110,6 +111,7 @@ const CAPABILITIES: Record<AppRole, string> = {
 
 async function callGateway(key: string, messages: unknown[], tools?: unknown[]) {
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    signal: AbortSignal.timeout(25000),
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: "google/gemini-2.5-flash", messages, ...(tools ? { tools } : {}) }),
@@ -146,20 +148,24 @@ function tempPassword() {
 
 export const askAssistant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { messages: ChatMessage[] }) => data)
+  .inputValidator((data: unknown) => z.object({ messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(12000) })).min(1).max(24) }).parse(data))
   .handler(async ({ data, context }): Promise<AssistantReply> => {
     const key = process.env["LOVABLE_API_KEY"];
-    if (!key) throw new Error("المساعد غير مهيأ حاليًا، تواصلي مع الدعم الفني");
     const sb = context.supabase;
 
     const history = (data.messages ?? [])
       .filter((m) => m && typeof m.content === "string" && m.content.trim())
       .slice(-12)
-      .map((m) => ({ role: m.role, content: m.content }));
+      .map((m) => ({ role: m.role, content: m.role === "assistant" ? m.content.replace(/كلمة المرور المؤقتة: [A-Za-z0-9]+/g, "كلمة المرور المؤقتة: [محجوبة]") : m.content }));
     if (!history.length) throw new Error("اكتبي رسالتك أولًا");
 
-    const { data: roleRow } = await sb.from("user_roles").select("role").eq("user_id", context.userId).limit(1).maybeSingle();
-    const role = (roleRow?.role as AppRole | undefined) ?? "teacher";
+    const [roleResult, profileResult] = await Promise.all([
+      sb.from("user_roles").select("role").eq("user_id", context.userId),
+      sb.from("profiles").select("status").eq("id", context.userId).maybeSingle(),
+    ]);
+    if (roleResult.error || profileResult.error || profileResult.data?.status !== "active") throw new Error("تعذر التحقق من صلاحية حسابك");
+    const role = (["manager", "deputy", "supervisor", "teacher"] as const).find(r => roleResult.data?.some(x => x.role === r));
+    if (!role) throw new Error("لا توجد رتبة معتمدة لهذا الحساب");
     const adminRole = role === "manager" || role === "deputy";
     const tools = [...READ_TOOLS, ...STAFF_WRITE_TOOLS, ...(adminRole ? ADMIN_WRITE_TOOLS : [])];
     const today = isoDate(new Date());
@@ -186,6 +192,7 @@ export const askAssistant = createServerFn({ method: "POST" })
           sb.from("tasks").select("id", { count: "exact", head: true }).neq("status", "done"),
           sb.from("student_attendance").select("status").gte("session_date", since),
         ]);
+        if ([st, ci, ur, rq, tk, att].some(r => r.error)) throw new Error("تعذر قراءة بعض بيانات الملخص");
         const total = att.data?.length ?? 0;
         const present = att.data?.filter((a) => a.status === "present").length ?? 0;
         return JSON.stringify({
@@ -209,7 +216,9 @@ export const askAssistant = createServerFn({ method: "POST" })
         let q = sb.from("students").select("full_name, status, warnings_count, circle_id").order("full_name").limit(25);
         if (circleId) q = q.eq("circle_id", circleId);
         if (str(args["status"])) q = q.eq("status", str(args["status"]) as "active");
-        const [{ data: rows }, { data: cs }] = await Promise.all([q, sb.from("circles").select("id, name")]);
+        const [studentsResult, circlesResult] = await Promise.all([q, sb.from("circles").select("id, name")]);
+        if (studentsResult.error || circlesResult.error) throw new Error("تعذر قراءة الطالبات");
+        const rows = studentsResult.data, cs = circlesResult.data;
         const nameById = new Map((cs ?? []).map((c) => [c.id, c.name]));
         return JSON.stringify({
           shown: rows?.length ?? 0,
@@ -223,10 +232,12 @@ export const askAssistant = createServerFn({ method: "POST" })
       }
 
       if (name === "list_circles") {
-        const [{ data: cs }, { data: st }] = await Promise.all([
+        const [circlesResult, studentsResult] = await Promise.all([
           sb.from("circles").select("id, name, circle_type, days, time_text, status").eq("archived", false).order("name"),
           sb.from("students").select("circle_id"),
         ]);
+        if (circlesResult.error || studentsResult.error) throw new Error("تعذر قراءة الحلقات");
+        const cs = circlesResult.data, st = studentsResult.data;
         const counts = new Map<string, number>();
         for (const s of st ?? []) if (s.circle_id) counts.set(s.circle_id, (counts.get(s.circle_id) ?? 0) + 1);
         return JSON.stringify({
@@ -333,17 +344,19 @@ export const askAssistant = createServerFn({ method: "POST" })
       }
 
       if (name === "get_pending_requests") {
-        const { data: reqs } = await sb.from("requests").select("request_type, priority, created_at").eq("status", "pending");
+        const { data: reqs, error } = await sb.from("requests").select("request_type, priority, created_at").eq("status", "pending");
+        if (error) throw new Error("تعذر قراءة الطلبات");
         return JSON.stringify({ count: reqs?.length ?? 0, requests: reqs ?? [] });
       }
 
       if (name === "get_open_tasks") {
-        const { data: openTasks } = await sb
+        const { data: openTasks, error: taskError } = await sb
           .from("tasks")
           .select("title, due_date, priority, status, assignee_id")
           .neq("status", "done")
           .order("due_date", { ascending: true })
           .limit(15);
+        if (taskError) throw new Error("تعذر قراءة المهام");
         let rows = openTasks ?? [];
         const who = str(args["assignee_name"]);
         const ids = [...new Set(rows.map((t) => t.assignee_id))];
@@ -375,7 +388,8 @@ export const askAssistant = createServerFn({ method: "POST" })
           if (!c) return "لم يتم العثور على حلقة بهذا الاسم.";
           q = q.eq("circle_id", c.id);
         }
-        const { data: rows } = await q;
+        const { data: rows, error } = await q;
+        if (error) throw new Error("تعذر قراءة الحضور");
         const total = rows?.length ?? 0;
         const n = (s: string) => rows?.filter((r) => r.status === s).length ?? 0;
         return JSON.stringify({
@@ -519,8 +533,51 @@ export const askAssistant = createServerFn({ method: "POST" })
 ٤) تاريخ اليوم: ${today}.`,
     };
 
+    // Common, read-only requests remain available without a generative model.
+    // Exact supported phrases avoid mistaking a write request for a read request.
+    const last = history.at(-1);
+    const request = last?.role === "user" ? last.content.trim().replace(/[؟?!.]+$/g, "").trim() : "";
+    const quick: Record<string, { tool: string; args: Record<string, unknown>; title: string }> = {
+      "أعطيني ملخصًا عامًا عن المقرأة": { tool: "get_overview", args: {}, title: "ملخص البيانات المتاحة لصلاحيتك" },
+      "كم نسبة الحضور هذا الشهر": { tool: "get_attendance_stats", args: { period: "month" }, title: "الحضور هذا الشهر" },
+      "كم نسبة الحضور هذا الأسبوع": { tool: "get_attendance_stats", args: { period: "week" }, title: "الحضور هذا الأسبوع" },
+      "ما حضور الطالبات اليوم": { tool: "get_attendance_stats", args: { period: "today" }, title: "حضور اليوم" },
+      "كم الطلبات المعلّقة حاليًا": { tool: "get_pending_requests", args: {}, title: "الطلبات المعلقة" },
+      "ما هي المهام المفتوحة حاليًا": { tool: "get_open_tasks", args: {}, title: "المهام المفتوحة" },
+      "ما المهام المفتوحة": { tool: "get_open_tasks", args: {}, title: "المهام المفتوحة" },
+      "اعرضي لي حلقاتي": { tool: "list_circles", args: {}, title: "الحلقات المتاحة لصلاحيتك" },
+      "ما موعد حلقتي": { tool: "list_circles", args: {}, title: "مواعيد الحلقات المتاحة لصلاحيتك" },
+      "اعرضي لي طالبات حلقتي": { tool: "list_students", args: {}, title: "الطالبات المتاحات لصلاحيتك" },
+    };
+    const direct = Object.prototype.hasOwnProperty.call(quick, request) ? quick[request] : undefined;
+    if (direct) {
+      try {
+        const raw = await runReadTool(direct.tool, direct.args);
+        const d = JSON.parse(raw);
+        let lines: string[] = [];
+        if (direct.tool === "get_overview") {
+          lines = [`الطالبات الظاهرات: ${d.students_total}`, `الحلقات: ${d.active_circles}`, `الطلبات المعلقة: ${d.pending_requests}`, `المهام المفتوحة: ${d.open_tasks}`, `حضور آخر ٣٠ يومًا: ${d.attendance_last_30_days.rate == null ? "لا توجد بيانات" : d.attendance_last_30_days.rate + "٪"}`];
+        } else if (direct.tool === "get_attendance_stats") {
+          lines = [`من ${d.from} إلى ${d.to}`, `الحضور: ${d.present} من ${d.total}`, `النسبة: ${d.rate == null ? "لا توجد بيانات" : d.rate + "٪"}`, `الغياب بعذر: ${d.excused}، دون عذر: ${d.unexcused}`];
+        } else if (direct.tool === "get_pending_requests") {
+          lines = [`الطلبات الظاهرة المعلقة: ${d.count}`];
+        } else if (direct.tool === "get_open_tasks") {
+          lines = d.tasks.map((t: { title: string; assignee: string; due: string | null }) => `${t.title} — ${t.assignee} — ${t.due ?? "دون موعد"}`);
+        } else if (direct.tool === "list_circles") {
+          lines = d.circles.map((t: { name: string; days: string[] | null; time: string | null; students: number }) => `${t.name} — ${t.days?.join("، ") || "لم تحدد الأيام"} — ${t.time || "لم يحدد الوقت"} — ${t.students} طالبة`);
+        } else if (direct.tool === "list_students") {
+          lines = d.students.map((t: { name: string; circle: string }) => `${t.name} — ${t.circle}`);
+        }
+        return { answer: direct.title + "\n\n" + (lines.length ? lines.map(l => "- " + l).join("\n") : "لا توجد سجلات متاحة.") + "\n\n*استعلام مباشر من قاعدة البيانات ضمن صلاحيات حسابك؛ لا يستهلك رصيد الذكاء الاصطناعي.*" };
+      } catch {
+        return { answer: "تعذر قراءة بيانات هذا الاستعلام من قاعدة البيانات. لم أحتسب بيانات غير متاحة على أنها صفر. أعيدي المحاولة من فضلك." };
+      }
+    }
+    if (!key) return { answer: "خدمة الذكاء الاصطناعي غير مهيأة. يمكنكِ استخدام اقتراحات الاستعلام المباشر، أما الطلبات الحرة وإعداد الإجراءات فتحتاج إلى تفعيل الخدمة." };
     const messages: Record<string, unknown>[] = [systemMessage, ...history];
-    let msg = (await callGateway(key, messages, tools)).choices?.[0]?.message;
+    let msg;
+    try { msg = (await callGateway(key, messages, tools)).choices?.[0]?.message; }
+    catch (e) { return { answer: (e instanceof Error ? e.message : "تعذر الاتصال بخدمة الذكاء الاصطناعي") + ". ما زالت الاستعلامات المباشرة الجاهزة متاحة." }; }
 
     for (let round = 0; round < 4 && msg?.tool_calls?.length; round += 1) {
       const calls = msg.tool_calls as { id: string; function: { name: string; arguments: string } }[];
@@ -546,9 +603,15 @@ export const executeAssistantAction = createServerFn({ method: "POST" })
   .inputValidator((data: { action: PendingAction }) => data)
   .handler(async ({ data, context }) => {
     const { action } = data;
+    if (!action || typeof action !== "object" || typeof action.type !== "string") throw new Error("الإجراء غير صالح");
     const sb = context.supabase;
-    const { data: roleRow } = await sb.from("user_roles").select("role").eq("user_id", context.userId).limit(1).maybeSingle();
-    const role = (roleRow?.role as AppRole | undefined) ?? "teacher";
+    const [roleResult, profileResult] = await Promise.all([
+      sb.from("user_roles").select("role").eq("user_id", context.userId),
+      sb.from("profiles").select("status").eq("id", context.userId).maybeSingle(),
+    ]);
+    if (roleResult.error || profileResult.error || profileResult.data?.status !== "active") throw new Error("تعذر التحقق من صلاحية حسابك");
+    const role = (["manager", "deputy", "supervisor", "teacher"] as const).find(r => roleResult.data?.some(x => x.role === r));
+    if (!role) throw new Error("لا توجد رتبة معتمدة لهذا الحساب");
     const adminRole = role === "manager" || role === "deputy";
     if (ADMIN_ACTIONS.has(action.type) && !adminRole) throw new Error("هذا الإجراء من صلاحيات الإدارة فقط");
 
@@ -585,8 +648,8 @@ export const executeAssistantAction = createServerFn({ method: "POST" })
     }
 
     if (action.type === "update_circle_schedule") {
-      const { error } = await sb.from("circles").update({ days: action.days, time_text: action.time_text }).eq("id", action.circle_id);
-      if (error) throw new Error("تعذر تحديث موعد الحلقة: " + error.message);
+      const { data: updated, error } = await sb.from("circles").update({ days: action.days, time_text: action.time_text }).eq("id", action.circle_id).select("id").maybeSingle();
+      if (error || !updated) throw new Error("تعذر تحديث موعد الحلقة أو لا تملكين صلاحية تعديلها");
       return done(`تم تحديث موعد حلقة «${action.circle_name}»`, `تعديل موعد حلقة: ${action.circle_name}`);
     }
 
@@ -617,6 +680,7 @@ export const executeAssistantAction = createServerFn({ method: "POST" })
     }
 
     if (action.type === "create_account") {
+      if (!["manager", "deputy", "supervisor", "teacher"].includes(action.role)) throw new Error("الرتبة غير صالحة");
       if (action.role === "manager" && role !== "manager") throw new Error("إنشاء حساب بنفس رتبة المديرة متاح للمديرة فقط");
       const { createStaff } = await import("./admin.server");
       const password = tempPassword();
@@ -649,8 +713,8 @@ export const executeAssistantAction = createServerFn({ method: "POST" })
         action.event === "warning"
           ? { warnings_count: s.warnings_count + 1, status: "warned" as const }
           : { pledges_count: s.pledges_count + 1 };
-      const { error: e2 } = await sb.from("students").update(patch).eq("id", action.student_id);
-      if (e2) throw new Error("تعذر تحديث بيانات الطالبة: " + e2.message);
+      const { data: updated, error: e2 } = await sb.from("students").update(patch).eq("id", action.student_id).select("id").maybeSingle();
+      if (e2 || !updated) throw new Error("سُجل الحدث ولكن تعذر تحديث عداد الطالبة؛ راجعي السجل قبل إعادة المحاولة");
       return done(
         `تم تسجيل ${action.event === "warning" ? "التنبيه" : "التعهد"} للطالبة ${action.student_name}`,
         `${action.event === "warning" ? "تنبيه" : "تعهد"} للطالبة: ${action.student_name}`,
