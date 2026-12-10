@@ -139,7 +139,8 @@ function RequestsPage() {
   const decideMut = useMutation({
     mutationFn: async () => {
       const req = requests.data?.find((r) => r.id === decide!.id);
-      const { error } = await supabase
+      if (!req || req.status !== "pending") throw new Error("الطلب غير متاح أو سبق اتخاذ قرار بشأنه");
+      const { data: updated, error } = await supabase
         .from("requests")
         .update({
           status: decide!.approve ? "approved" : "rejected",
@@ -147,16 +148,23 @@ function RequestsPage() {
           decided_at: new Date().toISOString(),
           decided_by: profile?.id ?? null,
         })
-        .eq("id", decide!.id);
-      if (error) throw error;
-      if (decide!.approve && req) {
-        if (req.request_type === "expel_student" && req.student_id) {
-          await supabase.from("students").update({ status: "expelled" }).eq("id", req.student_id);
-        }
-        if (req.request_type === "transfer_teacher" && req.teacher_id && req.target_circle_id) {
-          await supabase
-            .from("circle_teachers")
-            .insert({ circle_id: req.target_circle_id, teacher_id: req.teacher_id });
+        .eq("id", decide!.id).eq("status", "pending").select("id").maybeSingle();
+      if (error || !updated) throw new Error(error?.message ?? "تعذر حفظ القرار");
+      if (decide!.approve) {
+        try {
+          if (req.request_type === "expel_student" && req.student_id) {
+            const result = await supabase.from("students").update({ status: "expelled" }).eq("id", req.student_id).select("id").maybeSingle();
+            if (result.error || !result.data) throw new Error("تعذر تحديث حالة الطالبة");
+          }
+          if (req.request_type === "transfer_teacher" && req.teacher_id && req.target_circle_id) {
+            const result = await supabase.from("circle_teachers").upsert({ circle_id: req.target_circle_id, teacher_id: req.teacher_id }, { onConflict: "circle_id,teacher_id", ignoreDuplicates: true });
+            if (result.error) throw result.error;
+          }
+        } catch {
+          setDecide(null); setDecisionNotes("");
+          void qc.invalidateQueries({ queryKey: ["requests"] });
+          void qc.invalidateQueries({ queryKey: ["students"] });
+          throw new Error("حُفظ قرار الطلب لكن تعذر تنفيذ الإجراء المرتبط؛ راجعيه قبل إعادة التنفيذ");
         }
       }
     },
