@@ -139,16 +139,18 @@ function AppLayout() {
   }
 
   const items = NAV.filter((item) => !item.roles || (role && item.roles.includes(role)));
+  const restricted = NAV.find(item => item.roles && (pathname === item.to || pathname.startsWith(`${item.to}/`)));
+  const denied = !role || (restricted?.roles && !restricted.roles.includes(role));
 
   return (
     <div
-      className="min-h-screen bg-background"
+      className="min-h-dvh min-w-0 bg-background"
       style={{ "--page-accent": accentFor(pathname) } as CSSProperties}
     >
 
       <aside
         className={cn(
-          "fixed inset-y-0 right-0 z-50 w-72 overflow-y-auto border-l border-sidebar-border bg-sidebar bg-[linear-gradient(190deg,color-mix(in_oklab,var(--color-sidebar-accent)_60%,var(--color-sidebar))_0%,var(--color-sidebar)_45%)] px-4 py-6 text-sidebar-foreground shadow-[var(--shadow-lift)] transition-transform duration-300 lg:translate-x-0",
+          "fixed inset-y-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] overscroll-contain overflow-y-auto border-l border-sidebar-border bg-sidebar bg-[linear-gradient(190deg,color-mix(in_oklab,var(--color-sidebar-accent)_60%,var(--color-sidebar))_0%,var(--color-sidebar)_45%)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sidebar-foreground shadow-[var(--shadow-lift)] transition-transform duration-300 lg:translate-x-0",
           open ? "translate-x-0" : "translate-x-full lg:translate-x-0",
         )}
       >
@@ -223,30 +225,30 @@ function AppLayout() {
         />
       )}
 
-      <div className="lg:pr-72">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/80 px-4 py-3 shadow-[var(--shadow-soft)] backdrop-blur-xl lg:px-8">
+      <div className="min-w-0 lg:pr-72">
+        <header className="sticky top-0 z-30 flex min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background/80 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] sm:px-4 shadow-[var(--shadow-soft)] backdrop-blur-xl lg:px-8">
           <button
             type="button"
-            className="lg:hidden"
+            className="grid size-10 shrink-0 place-items-center lg:hidden"
             aria-label="فتح القائمة"
             onClick={() => setOpen(true)}
           >
             <Menu className="size-5" />
           </button>
           <Logo className="size-10 shrink-0" />
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <ClipboardList className="hidden size-4 text-primary sm:block" />
-            <span className="font-semibold">{profile?.full_name ?? "—"}</span>
+            <span className="min-w-0 break-words font-semibold">{profile?.full_name ?? "—"}</span>
             <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
               {role ? ROLE_LABELS[role] : "بدون رتبة"}
             </span>
           </div>
-          <div className="mr-auto">
+          <div className="mr-auto shrink-0">
             <ThemeToggle />
           </div>
         </header>
-        <main key={pathname} className="page-enter px-4 py-6 lg:px-8 lg:py-8">
-          <Outlet />
+        <main key={pathname} className="page-enter mx-auto w-full min-w-0 max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6 lg:py-8 xl:px-10">
+          {denied ? <div role="alert" className="card-panel mx-auto max-w-xl p-6 text-center"><p className="font-semibold">هذه الصفحة غير متاحة لصلاحيات حسابك</p><Link to="/" className="mt-4 inline-block text-sm font-semibold text-primary underline">العودة للرئيسية</Link></div> : <Outlet />}
         </main>
       </div>
 
