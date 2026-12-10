@@ -109,8 +109,8 @@ function AnnouncementsPage() {
 
   const togglePin = useMutation({
     mutationFn: async (v: { id: string; pinned: boolean }) => {
-      const { error } = await supabase.from("announcements").update({ pinned: v.pinned }).eq("id", v.id);
-      if (error) throw error;
+      const { data, error } = await supabase.from("announcements").update({ pinned: v.pinned }).eq("id", v.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر تثبيت الإعلان");
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["announcements"] }),
     onError: (e: Error) => toast.error(e.message),
@@ -118,8 +118,8 @@ function AnnouncementsPage() {
 
   const setArchived = useMutation({
     mutationFn: async (v: { id: string; archived: boolean }) => {
-      const { error } = await supabase.from("announcements").update({ archived: v.archived }).eq("id", v.id);
-      if (error) throw error;
+      const { data, error } = await supabase.from("announcements").update({ archived: v.archived }).eq("id", v.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر تغيير حالة الإعلان");
     },
     onSuccess: (_, v) => {
       toast.success(v.archived ? "تمت أرشفة الإعلان" : "تمت استعادة الإعلان");
