@@ -3,10 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'tests/visual/**'
-      - '.github/workflows/verify-responsive.yml'
 permissions:
   contents: read
 concurrency:
