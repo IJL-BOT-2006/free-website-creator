@@ -129,11 +129,11 @@ function TeachersPage() {
 
   const setStatus = useMutation({
     mutationFn: async (v: { id: string; status: string }) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({ status: v.status as "active" })
-        .eq("id", v.id);
-      if (error) throw error;
+        .eq("id", v.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر تحديث حالة الحساب");
     },
     onSuccess: () => {
       toast.success("تم تحديث الحالة");
