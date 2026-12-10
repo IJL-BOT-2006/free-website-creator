@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { AppRole } from "./constants";
+import { accountInput, bootstrapInput, passwordInput, resetPasswordInput, roleInput } from "./admin-input";
 
 export const needsBootstrap = createServerFn({ method: "GET" }).handler(async () => {
   const { countStaff } = await import("./admin.server");
@@ -8,7 +8,7 @@ export const needsBootstrap = createServerFn({ method: "GET" }).handler(async ()
 });
 
 export const bootstrapManager = createServerFn({ method: "POST" })
-  .inputValidator((data: { fullName: string; username: string; password: string }) => data)
+  .inputValidator((data: unknown) => bootstrapInput.parse(data))
   .handler(async ({ data }) => {
     const { countStaff, createStaff, logAction } = await import("./admin.server");
     if ((await countStaff()) > 0) {
@@ -21,22 +21,7 @@ export const bootstrapManager = createServerFn({ method: "POST" })
 
 export const createAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (data: {
-      fullName: string;
-      username: string;
-      password: string;
-      phone?: string;
-      phoneCode?: string;
-      role: AppRole;
-      notes?: string;
-      birthDate?: string;
-      educationLevel?: string;
-      occupation?: string;
-      originCountry?: string;
-      residenceCountry?: string;
-    }) => data,
-  )
+  .inputValidator((data: unknown) => accountInput.parse(data))
 
   .handler(async ({ data, context }) => {
     const { assertAdmin, createStaff, logAction } = await import("./admin.server");
@@ -49,7 +34,7 @@ export const createAccount = createServerFn({ method: "POST" })
 
 export const resetAccountPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { userId: string; password: string }) => data)
+  .inputValidator((data: unknown) => resetPasswordInput.parse(data))
   .handler(async ({ data, context }) => {
     const { assertAdmin, setPassword, logAction } = await import("./admin.server");
     const roles = await assertAdmin(context.userId);
@@ -66,7 +51,7 @@ export const resetAccountPassword = createServerFn({ method: "POST" })
 
 export const changeMyPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { password: string }) => data)
+  .inputValidator((data: unknown) => passwordInput.parse(data))
   .handler(async ({ data, context }) => {
     const { setPassword, logAction } = await import("./admin.server");
     await setPassword(context.userId, data.password);
@@ -76,7 +61,7 @@ export const changeMyPassword = createServerFn({ method: "POST" })
 
 export const changeAccountRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { userId: string; role: AppRole }) => data)
+  .inputValidator((data: unknown) => roleInput.parse(data))
   .handler(async ({ data, context }) => {
     const { assertManager, replaceRole, logAction } = await import("./admin.server");
     await assertManager(context.userId);
