@@ -71,3 +71,25 @@ export const saveExamAttempt = createServerFn({ method: 'POST' }).inputValidator
   if (error) throw new Error(error.message);
   return data as ExamAttempt;
 });
+export const importCuratedExamBank = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const check = await context.supabase.rpc('is_admin', { _user_id: context.userId });
+  if (check.error || !check.data) throw new Error('استيراد المحتوى متاح للإدارة فقط');
+  const { normalizeBankQuestion } = await import('./exam-bank-normalize');
+  const sources = await Promise.all([import('../data/exam-bank/level-2.json'), import('../data/exam-bank/level-3.json'), import('../data/exam-bank/level-4.json'), import('../data/exam-bank/level-5.json')]);
+  const questions = sources.flatMap((source, i) => source.default.map((q, n) => normalizeBankQuestion(q, `bank-l${i + 2}-${String(n + 1).padStart(3, '0')}`)));
+  const { default: reading } = await import('../data/exam-bank/noorani-items.json');
+  const lessons = await context.supabase.from('exam_lessons').select('id').limit(200);
+  if (lessons.error) throw new Error(lessons.error.message);
+  const ids = new Set(lessons.data.map(l => l.id));
+  if (questions.some(q => !ids.has(q.lesson_id)) || reading.some(q => !ids.has(q.lesson_id))) throw new Error('بعض الدروس غير موجودة؛ لم يتم الاستيراد');
+  for (let i = 0; i < questions.length; i += 100) {
+    const result = await context.supabase.from('exam_questions').upsert(questions.slice(i, i + 100).map(q => ({ ...q, content: JSON.parse(JSON.stringify(q.content)) as NonNullable<Json> })), { onConflict: 'id', ignoreDuplicates: true });
+    if (result.error) throw new Error(result.error.message);
+  }
+  const admin = await import('@/integrations/supabase/client.server');
+  for (const id of new Set(reading.map(i => i.lesson_id))) {
+    const result = await admin.supabaseAdmin.from('exam_lessons').update({ reading_items: reading.filter(i => i.lesson_id === id) as unknown as NonNullable<Json> }).eq('id', id);
+    if (result.error) throw new Error(result.error.message);
+  }
+  return { questions: questions.length, reading: reading.length };
+});
