@@ -698,23 +698,8 @@ export const executeAssistantAction = createServerFn({ method: "POST" })
     }
 
     if (action.type === "student_event") {
-      const { data: s } = await sb.from("students").select("warnings_count, pledges_count").eq("id", action.student_id).maybeSingle();
-      if (!s) throw new Error("الطالبة غير موجودة أو ليست ضمن صلاحيتك");
-      const level = action.event === "warning" ? String(Math.min(s.warnings_count + 1, 3)) : null;
-      const { error } = await sb.from("student_events").insert({
-        student_id: action.student_id,
-        event_type: action.event,
-        reason: action.reason,
-        to_value: level,
-        actor_id: context.userId,
-      });
-      if (error) throw new Error("تعذر التسجيل: " + error.message);
-      const patch =
-        action.event === "warning"
-          ? { warnings_count: s.warnings_count + 1, status: "warned" as const }
-          : { pledges_count: s.pledges_count + 1 };
-      const { data: updated, error: e2 } = await sb.from("students").update(patch).eq("id", action.student_id).select("id").maybeSingle();
-      if (e2 || !updated) throw new Error("سُجل الحدث ولكن تعذر تحديث عداد الطالبة؛ راجعي السجل قبل إعادة المحاولة");
+      const { error } = await sb.rpc("record_student_event", { _student_id: action.student_id, _event: action.event, _reason: action.reason });
+      if (error) throw new Error(error.message);
       return done(
         `تم تسجيل ${action.event === "warning" ? "التنبيه" : "التعهد"} للطالبة ${action.student_name}`,
         `${action.event === "warning" ? "تنبيه" : "تعهد"} للطالبة: ${action.student_name}`,
