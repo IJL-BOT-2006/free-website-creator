@@ -13,14 +13,14 @@ export function PageHeader({
   return (
     <div className="relative mb-7">
       <div aria-hidden className="page-aura" />
-      <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-start">
+      <div className="relative z-10 flex min-w-0 flex-col gap-3 xl:flex-row xl:items-start">
         {actions && (
-          <div className="flex flex-wrap items-center gap-2 sm:order-first sm:shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 xl:order-first xl:max-w-[55%]">
             {actions}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl font-extrabold tracking-tight sm:text-[1.7rem]">
+          <h1 className="break-words font-display text-xl font-extrabold tracking-tight sm:text-[1.7rem]">
             {title}
           </h1>
           {description && (
@@ -53,7 +53,7 @@ export function StatCard({
     danger: "text-destructive bg-destructive/10 ring-1 ring-destructive/15",
   } as const;
   return (
-    <div className="card-luxe rise-in relative flex items-center gap-4 overflow-hidden p-4 transition-transform duration-200 hover:-translate-y-0.5">
+    <div className="card-luxe rise-in relative flex min-w-0 items-center gap-3 overflow-hidden p-3 sm:gap-4 sm:p-4 transition-transform duration-200 hover:-translate-y-0.5">
       {icon && (
         <div
           className={cn(
@@ -66,7 +66,7 @@ export function StatCard({
       )}
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="font-display text-2xl font-bold">{value}</p>
+        <p className="break-words font-display text-2xl font-bold">{value}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
     </div>
@@ -103,7 +103,7 @@ export function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("card-panel p-4 sm:p-5", className)}>
+    <div className={cn("card-panel min-w-0 p-4 sm:p-5", className)}>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {icon}
         <p className="text-sm font-semibold">{title}</p>
