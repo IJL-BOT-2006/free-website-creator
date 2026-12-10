@@ -79,27 +79,30 @@ function AssistantPage() {
 
   async function send(text: string) {
     const value = text.trim();
-    if (!value || busy.current) return;
+    if (!value || busy.current || executing) return;
     busy.current = true;
     setPending(null);
     const next: ChatMessage[] = [...messages, { role: "user", content: value }];
     setMessages(next);
     setStatus("submitted");
     try {
-      const res = await askFn({ data: { messages: next } });
+      const res = await askFn({ data: { messages: next.slice(-12).map(m => ({ ...m, content: m.role === "assistant" ? m.content.replace(/كلمة المرور المؤقتة: [A-Za-z0-9]+/g, "كلمة المرور المؤقتة: [محجوبة]") : m.content })) } });
       setMessages([...next, { role: "assistant", content: res.answer }]);
       if (res.pendingAction && res.preview) setPending({ action: res.pendingAction, preview: res.preview });
       setStatus("ready");
     } catch (e) {
       setStatus("error");
-      toast.error(e instanceof Error ? e.message : "تعذر الاتصال بالمساعد");
+      const message = e instanceof Error ? e.message : "تعذر الاتصال بالمساعد";
+      setMessages([...next, { role: "assistant", content: "تعذر إكمال الطلب: " + message + ". يمكنكِ إعادة المحاولة أو اختيار استعلام مباشر." }]);
+      toast.error(message);
     } finally {
       busy.current = false;
     }
   }
 
   async function confirmAction() {
-    if (!pending) return;
+    if (!pending || busy.current || executing) return;
+    busy.current = true;
     setExecuting(true);
     try {
       const res = await executeFn({ data: { action: pending.action } });
@@ -112,12 +115,13 @@ function AssistantPage() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذر تنفيذ الإجراء");
     } finally {
+      busy.current = false;
       setExecuting(false);
     }
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-10rem)] max-w-3xl flex-col">
+    <div className="mx-auto flex min-h-[34rem] max-w-3xl flex-col sm:min-h-[calc(100dvh-10rem)]">
       <PageHeader
         title="المساعد الذكي"
         description="اسأليه عن بيانات المقرأة أو اطلبي منه تجهيز إجراء، ولن يُنفَّذ شيء قبل تأكيدك."
@@ -126,6 +130,7 @@ function AssistantPage() {
             <Button
               size="sm"
               variant="secondary"
+              disabled={status === "submitted" || executing}
               onClick={() => {
                 setMessages([]);
                 setPending(null);
@@ -150,8 +155,8 @@ function AssistantPage() {
         </div>
       </div>
 
-      <div className="card-panel flex min-h-0 flex-1 flex-col overflow-hidden">
-        <Conversation className="min-h-0 flex-1">
+      <div className="card-panel flex min-h-[26rem] flex-1 flex-col overflow-hidden">
+        <Conversation className="h-[clamp(18rem,48dvh,36rem)] min-h-0 flex-1">
           <ConversationContent className="gap-5">
             {messages.length === 0 ? (
               <ConversationEmptyState
@@ -213,9 +218,9 @@ function AssistantPage() {
               void send(message.text);
             }}
           >
-            <PromptInputTextarea placeholder="اكتبي طلبك هنا..." />
+            <PromptInputTextarea placeholder="اكتبي طلبك هنا..." disabled={status === "submitted" || executing} maxLength={12000} />
             <PromptInputFooter className="justify-end">
-              <PromptInputSubmit status={status === "error" ? "error" : status} />
+              <PromptInputSubmit disabled={status === "submitted" || executing} status={status === "error" ? "error" : status} />
             </PromptInputFooter>
           </PromptInput>
         </div>
