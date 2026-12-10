@@ -67,7 +67,7 @@ function todayISO() {
 }
 
 function AttendancePage() {
-  const { profile, isAdmin, isSupervisor } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const qc = useQueryClient();
   const circles = useCircles();
   const students = useStudents();
@@ -79,12 +79,21 @@ function AttendancePage() {
   const [teacherMarks, setTeacherMarks] = useState<Record<string, Status>>({});
   const [makeup, setMakeup] = useState("");
   const [month, setMonth] = useState(todayISO().slice(0, 7));
+  const scope = useQuery({
+    queryKey: ["attendance-scope", profile?.id], enabled: !!profile?.id && !isAdmin,
+    queryFn: async () => {
+      const [t, s] = await Promise.all([supabase.from("circle_teachers").select("circle_id").eq("teacher_id", profile!.id), supabase.from("circle_supervisors").select("circle_id").eq("supervisor_id", profile!.id)]);
+      if (t.error || s.error) throw new Error("تعذر التحقق من الحلقات المخصصة لك");
+      return { teachers: t.data.map(x => x.circle_id), supervisors: s.data.map(x => x.circle_id) };
+    },
+  });
+  const availableCircles = (circles.data ?? []).filter(c => isAdmin || scope.data?.teachers.includes(c.id) || scope.data?.supervisors.includes(c.id));
   const studentRates = useStudentAttendanceRates(month);
   const teacherRates = useTeacherAttendanceRates(month);
 
   useEffect(() => {
-    if (!circleId && circles.data?.length) setCircleId(circles.data[0]!.id);
-  }, [circles.data, circleId]);
+    if (!availableCircles.some(c => c.id === circleId)) setCircleId(availableCircles[0]?.id ?? "");
+  }, [circles.data, circleId, scope.data, isAdmin]);
 
   const existing = useQuery({
     queryKey: ["attendance", circleId, date],
@@ -103,6 +112,7 @@ function AttendancePage() {
           .eq("session_date", date),
         supabase.from("circle_teachers").select("teacher_id").eq("circle_id", circleId),
       ]);
+      if (s.error || t.error || ct.error) throw new Error("تعذر تحميل التحضير؛ أعيدي المحاولة");
       return {
         students: s.data ?? [],
         teachers: t.data ?? [],
@@ -112,7 +122,7 @@ function AttendancePage() {
   });
 
   useEffect(() => {
-    if (!existing.data) return;
+    if (!existing.data) { setMarks({}); setTeacherMarks({}); setMakeup(""); return; }
     setMarks(
       Object.fromEntries(existing.data.students.map((r) => [r.student_id, r.status as Status])),
     );
@@ -132,7 +142,7 @@ function AttendancePage() {
         .select("session_date, status")
         .eq("circle_id", circleId)
         .gte("session_date", `${month}-01`)
-        .lte("session_date", `${month}-31`)
+        .lte("session_date", `${month}-${new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5,7)), 0)).getUTCDate()}`)
         .order("session_date");
       if (error) throw error;
       return data;
@@ -162,7 +172,8 @@ function AttendancePage() {
   const pie = STATUSES.map((s) => ({ name: ATTENDANCE_LABELS[s], value: totals[s], key: s }));
 
   const isMyCircle = (existing.data?.circleTeachers ?? []).includes(profile?.id ?? "");
-  const canRecord = isAdmin || isSupervisor || isMyCircle;
+  const supervisesSelected = scope.data?.supervisors.includes(circleId) ?? false;
+  const canRecord = !!circleId && existing.isSuccess && (isAdmin || supervisesSelected || isMyCircle);
 
   const rows = (students.data ?? [])
     .filter((s) => s.circle_id === circleId && s.status !== "expelled")
@@ -175,7 +186,7 @@ function AttendancePage() {
   const save = useMutation({
     mutationFn: async () => {
       if (!canRecord) throw new Error("لا تملكين صلاحية التسجيل في هذه الحلقة");
-      const studentRows = Object.entries(marks).map(([student_id, status]) => ({
+      const studentRows = Object.entries(marks).filter(([id]) => (students.data ?? []).some(s => s.id === id && s.circle_id === circleId && s.status !== "expelled")).map(([student_id, status]) => ({
         student_id,
         circle_id: circleId,
         session_date: date,
@@ -189,7 +200,7 @@ function AttendancePage() {
         if (error) throw error;
       }
       const editableTeachers =
-        isAdmin || isSupervisor
+        isAdmin || supervisesSelected
           ? Object.entries(teacherMarks)
           : Object.entries(teacherMarks).filter(([id]) => id === profile?.id);
       const tRows = editableTeachers.map(([teacher_id, status]) => ({
@@ -197,7 +208,7 @@ function AttendancePage() {
         circle_id: circleId,
         session_date: date,
         status,
-        makeup_date: teacher_id === profile?.id && makeup ? makeup : null,
+        makeup_date: teacher_id === profile?.id ? (makeup || null) : (existing.data?.teachers.find(t => t.teacher_id === teacher_id)?.makeup_date ?? null),
         recorded_by: profile?.id ?? null,
       }));
       if (tRows.length) {
@@ -211,6 +222,8 @@ function AttendancePage() {
       toast.success("تم حفظ التحضير");
       qc.invalidateQueries({ queryKey: ["attendance"] });
       qc.invalidateQueries({ queryKey: ["attendance-history"] });
+      qc.invalidateQueries({ queryKey: ["student-attendance-rates"] });
+      qc.invalidateQueries({ queryKey: ["teacher-attendance-rates"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -246,7 +259,7 @@ function AttendancePage() {
               <SelectValue placeholder="اختاري الحلقة" />
             </SelectTrigger>
             <SelectContent>
-              {(circles.data ?? []).map((c) => (
+              {availableCircles.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
                   {c.name}
                 </SelectItem>
@@ -353,7 +366,7 @@ function AttendancePage() {
                 name={t.full_name}
                 value={teacherMarks[t.id]}
                 rate={teacherRates.data?.[t.id]}
-                disabled={!(isAdmin || isSupervisor || t.id === profile?.id)}
+                disabled={!(isAdmin || supervisesSelected || t.id === profile?.id)}
                 onChange={(v) => setTeacherMarks({ ...teacherMarks, [t.id]: v })}
               />
             ))}
