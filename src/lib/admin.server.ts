@@ -64,15 +64,15 @@ export async function createStaff(input: {
   fullName: string;
   username: string;
   password: string;
-  phone?: string;
-  phoneCode?: string;
+  phone?: string | undefined;
+  phoneCode?: string | undefined;
   role: AppRole;
-  notes?: string;
-  birthDate?: string;
-  educationLevel?: string;
-  occupation?: string;
-  originCountry?: string;
-  residenceCountry?: string;
+  notes?: string | undefined;
+  birthDate?: string | undefined;
+  educationLevel?: string | undefined;
+  occupation?: string | undefined;
+  originCountry?: string | undefined;
+  residenceCountry?: string | undefined;
 }) {
   if (!["manager", "deputy", "supervisor", "teacher"].includes(input.role)) throw new Error("الرتبة غير صالحة");
   if (!input.fullName.trim()) throw new Error("الاسم الكامل مطلوب");
