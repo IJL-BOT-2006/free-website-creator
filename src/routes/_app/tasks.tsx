@@ -237,11 +237,11 @@ function TasksPage() {
       const patch: { status?: "in_progress" | "done" | "not_done"; subtasks?: Subtask[] } = {};
       if (v.status) patch.status = v.status as "done";
       if (v.subtasks) patch.subtasks = v.subtasks;
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("tasks")
         .update(JSON.parse(JSON.stringify(patch)))
-        .eq("id", v.id);
-      if (error) throw error;
+        .eq("id", v.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر تحديث المهمة أو لا تملكين الصلاحية");
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
     onError: (e: Error) => toast.error(e.message),
