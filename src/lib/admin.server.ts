@@ -39,12 +39,14 @@ export async function countStaff() {
 }
 
 export async function assertAdmin(userId: string) {
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId);
-  if (error) throw new Error(error.message);
-  const roles = (data ?? []).map((r) => r.role);
+  const [roleResult, profileResult] = await Promise.all([
+    supabaseAdmin.from("user_roles").select("role").eq("user_id", userId),
+    supabaseAdmin.from("profiles").select("status").eq("id", userId).maybeSingle(),
+  ]);
+  if (roleResult.error || profileResult.error || profileResult.data?.status !== "active") {
+    throw new Error("تعذر التحقق من صلاحية الحساب");
+  }
+  const roles = (roleResult.data ?? []).map((r) => r.role);
   if (!roles.includes("manager") && !roles.includes("deputy")) {
     throw new Error("لا تملكين صلاحية تنفيذ هذا الإجراء");
   }
@@ -72,6 +74,8 @@ export async function createStaff(input: {
   originCountry?: string;
   residenceCountry?: string;
 }) {
+  if (!["manager", "deputy", "supervisor", "teacher"].includes(input.role)) throw new Error("الرتبة غير صالحة");
+  if (!input.fullName.trim()) throw new Error("الاسم الكامل مطلوب");
   const display = input.username.trim() || input.fullName.trim();
   if (!display) throw new Error("اسم الدخول مطلوب");
   if (input.password.length < 6) throw new Error("كلمة المرور يجب ألا تقل عن ٦ أحرف");
@@ -116,7 +120,10 @@ export async function createStaff(input: {
   const { error: roleError } = await supabaseAdmin
     .from("user_roles")
     .insert({ user_id: userId, role: input.role });
-  if (roleError) throw new Error(roleError.message);
+  if (roleError) {
+    await supabaseAdmin.auth.admin.deleteUser(userId);
+    throw new Error(roleError.message);
+  }
 
   return { id: userId, username, display };
 }
