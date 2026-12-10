@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, ArrowLeft, ArrowRight, Send, RotateCcw, Mic, Square } from 'lucide-react';
+import { CheckCircle2, Loader2, ArrowLeft, ArrowRight, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { ExamAnswer } from '@/components/exam-answer';
+import { ReadingRound } from '@/components/reading-round';
 import { publicExamLink, startExamAttempt, resumeExamAttempt, saveExamAttempt } from '@/lib/exam.functions';
-import { LEVEL_TITLES, KIND_TITLES, isReadingMatch, type ExamAttempt, type ReadingItem } from '@/lib/exam-core';
+import { LEVEL_TITLES, KIND_TITLES, type ExamAttempt } from '@/lib/exam-core';
 export const Route = createFileRoute('/exam/$token')({
   ssr: false,
   head: () => ({ meta: [{ title: 'اختبار الطالبة — حبل الله المتين' }, { name: 'description', content: 'اختبار التجويد وتدريب القراءة لطالبات مقرأة حبل الله المتين.' }, { property: 'og:title', content: 'اختبار الطالبة — حبل الله المتين' }, { property: 'og:description', content: 'أسئلة التجويد والقاعدة النورانية لطالبات المقرأة.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
@@ -81,33 +82,4 @@ function StudentExam() {
     </section>}
     <AlertDialog open={confirm} onOpenChange={setConfirm}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>تسليم الاختبار؟</AlertDialogTitle><AlertDialogDescription>لن تتمكني من تعديل الإجابات بعد التسليم.{attempt && completed < totalItems && ` بقي ${totalItems - completed} ${attempt.reading_items.length ? 'عنصر قراءة' : 'سؤالًا'} دون إجابة.`}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>العودة للاختبار</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void submit(); }}>{busy ? 'جارٍ التسليم…' : 'تأكيد التسليم'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div></main>;
-}
-type SpeechResult = { results: { [key: number]: { [key: number]: { transcript: string }; isFinal: boolean }; length: number }; resultIndex: number };
-type SpeechRecognition = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((event: SpeechResult) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; start: () => void; stop: () => void; abort: () => void };
-function ReadingRound({ items, responses, onChange, onFinish, busy }: { items: ReadingItem[]; responses: Record<string, string | string[]>; onChange: (id: string, value: string) => void; onFinish: () => void; busy: boolean }) {
-  const [queue, setQueue] = useState(() => items.filter(i => !String(responses[i.id] ?? '').startsWith('مطابقة مبدئية:')).map(i => i.id)), [round, setRound] = useState(1), [listening, setListening] = useState(false), [heard, setHeard] = useState(''), [message, setMessage] = useState(''), [matched, setMatched] = useState(false), [supported, setSupported] = useState(true);
-  const recognition = useRef<SpeechRecognition | null>(null);
-  const item = items.find(i => i.id === queue[0]);
-  const passed = items.filter(i => String(responses[i.id] ?? '').startsWith('مطابقة مبدئية:')).length;
-  useEffect(() => { const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognition; webkitSpeechRecognition?: new () => SpeechRecognition }; setSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition)); return () => recognition.current?.abort(); }, []);
-  function listen() {
-    if (!item) return;
-    const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognition; webkitSpeechRecognition?: new () => SpeechRecognition };
-    const Constructor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Constructor) { setMessage('التعرف على القراءة غير متاح في هذا المتصفح'); return; }
-    recognition.current?.abort();
-    const rec = new Constructor(); recognition.current = rec; rec.lang = 'ar-SA'; rec.continuous = false; rec.interimResults = false;
-    setHeard(''); setMessage(''); setMatched(false);
-    rec.onresult = e => { const text = e.results[0]?.[0]?.transcript ?? ''; const ok = isReadingMatch(item.text, text); setHeard(text); setMatched(ok); setMessage(ok ? 'الكلمات مطابقة مبدئيًا؛ المراجعة النهائية للمعلمة' : 'لم تتأكد مطابقة القراءة؛ حاولي مرة أخرى'); onChange(item.id, `${ok ? 'مطابقة مبدئية' : 'تحتاج مراجعة'}: ${text}`); };
-    rec.onerror = e => { setListening(false); setMessage(e.error === 'not-allowed' ? 'لم يُسمح بالمايكروفون؛ اسمحي به ثم أعيدي المحاولة' : 'تعذر سماع قراءة واضحة؛ أعيدي المحاولة'); };
-    rec.onend = () => setListening(false);
-    try { rec.start(); setListening(true); } catch { setListening(false); setMessage('تعذر تشغيل المايكروفون'); }
-  }
-  function next() {
-    recognition.current?.abort(); setListening(false);
-    const remaining = queue.slice(1);
-    const nextQueue = matched ? remaining : [...remaining, ...(item ? [item.id] : [])];
-    setQueue(nextQueue); setMatched(false); setHeard(''); setMessage(''); if (!remaining.length && nextQueue.length) setRound(r => r + 1);
-  }
-  return <section className="space-y-6"><div className="flex justify-between text-sm"><span>جولة {round}</span><span>{passed} / {items.length}</span></div><Progress value={passed / items.length * 100} />{!item ? <div className="space-y-5 py-10 text-center"><CheckCircle2 className="mx-auto size-12 text-success" /><h2 className="text-xl font-bold">اكتملت جولة القراءة</h2><Button onClick={onFinish} disabled={busy}>تسليم للمعلمة</Button></div> : <><div className="py-8 text-center"><p className="mb-6 text-sm text-muted-foreground">{item.lessonTitle}</p><h2 className="break-words font-display text-3xl font-bold leading-loose sm:text-5xl">{item.text}</h2></div><div className="flex justify-center"><Button size="icon" className="size-20 rounded-full" aria-label={listening ? 'إيقاف الاستماع' : 'بدء القراءة بالمايكروفون'} disabled={!supported || busy} onClick={() => { if (listening) recognition.current?.stop(); else listen(); }}>{listening ? <Square className="size-7" /> : <Mic className="size-8" />}</Button></div>{listening && <p role="status" className="text-center text-sm text-primary">أستمع لقراءتك…</p>}{heard && <p className="text-center text-sm">{heard}</p>}{message && <p role="status" className={`text-center text-sm ${matched ? 'text-success' : 'text-muted-foreground'}`}>{message}</p>}{!supported && <p role="alert" className="text-center text-sm text-destructive">القراءة الصوتية غير متاحة في هذا المتصفح؛ جرّبي متصفحًا يدعم المايكروفون والتعرف على الكلام.</p>}<div className="flex flex-wrap justify-center gap-3 border-t pt-5"><Button variant="outline" onClick={listen} disabled={!supported || listening}><RotateCcw className="size-4" /> إعادة المحاولة</Button><Button onClick={next} disabled={listening || busy}>{matched ? 'التالي' : 'تجاوز الآن'} <ArrowLeft className="size-4" /></Button></div><p className="text-center text-xs text-muted-foreground">{queue.length} عناصر متبقية · تعود العناصر المتجاوزة إلى نهاية الجولة.</p>{(round > 1 || !supported) && <div className="space-y-2 rounded-2xl border bg-muted/30 p-4 text-center"><p className="text-sm text-muted-foreground">إذا لم يتعرّف المتصفح على قراءتك، يمكنكِ إنهاء الجولة وإرسالها للمراجعة. المطابقة النصية لا تثبت صحة النطق أو التجويد.</p><Button variant="outline" disabled={busy || listening} onClick={onFinish}>إنهاء وإرسال للمراجعة</Button></div>}</>}</section>;
 }
