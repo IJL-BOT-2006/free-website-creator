@@ -98,7 +98,7 @@ function SettingsPage() {
 
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({
           full_name: form.full_name,
@@ -111,8 +111,8 @@ function SettingsPage() {
           residence_country: form.residence_country || null,
           notes: form.notes || null,
         })
-        .eq("id", profile!.id);
-      if (error) throw error;
+        .eq("id", profile!.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر حفظ إعدادات الحساب");
     },
     onSuccess: () => {
       toast.success("تم حفظ البيانات");
@@ -153,11 +153,11 @@ function SettingsPage() {
 
   const saveNotify = useMutation({
     mutationFn: async ({ key, value }: { key: NotifyKey; value: boolean }) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({ [key]: value } as Record<NotifyKey, boolean>)
-        .eq("id", profile!.id);
-      if (error) throw error;
+        .eq("id", profile!.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر حفظ إعدادات الحساب");
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
     onError: (e: Error) => toast.error(e.message),
