@@ -62,18 +62,18 @@ function LoginPage() {
   });
 
   return (
-    <main className="surface-hero relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">
+    <main className="surface-hero relative flex min-h-dvh items-center justify-center overflow-x-clip px-4 py-10 sm:py-12">
       <div aria-hidden className="pattern-arabesque pointer-events-none absolute inset-0 opacity-40" />
       <div
         aria-hidden
         className="pointer-events-none absolute -top-32 right-1/2 size-96 translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-sidebar-primary)_28%,transparent)_0%,transparent_70%)] blur-2xl"
       />
-      <div className="absolute top-5 left-5 z-10">
+      <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 z-10 sm:left-5">
         <ThemeToggle />
       </div>
-      <div className="page-enter relative z-10 w-full max-w-md">
-        <div className="mb-8 text-center">
-          <Logo className="mx-auto mb-4 size-44" glow />
+      <div className="page-enter relative z-10 w-full min-w-0 max-w-md">
+        <div className="mb-5 text-center sm:mb-8">
+          <Logo className="mx-auto mb-3 size-32 sm:mb-4 sm:size-44" glow />
           <h1 className="sr-only">مقرأة حبل الله المتين</h1>
           <img
             src={wordmark.url}
@@ -84,7 +84,7 @@ function LoginPage() {
           <p className="mt-3 text-sm text-muted-foreground">نظام الإدارة الداخلي</p>
         </div>
 
-        <div className="glass-panel p-6 sm:p-7">
+        <div className="glass-panel p-4 sm:p-7">
           {setupQuery.isLoading ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="size-5 animate-spin" />
@@ -169,7 +169,7 @@ function SignInForm({
           autoComplete="current-password"
         />
       </div>
-      <Button type="submit" className="w-full" disabled={busy}>
+      <Button type="submit" className="h-11 w-full" disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : "دخول"}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
