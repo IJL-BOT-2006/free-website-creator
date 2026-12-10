@@ -19,6 +19,14 @@ for(const [name,type,settings] of matrix){
  browser=await type.launch({headless:true});
  const page=await browser.newPage(settings);
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.addInitScript(()=>{
+   class FakeRecognition {
+     start(){ queueMicrotask(()=>{this.onresult?.({results:[[{transcript:"الحمد لله"}]],resultIndex:0});this.onend?.();}); }
+     stop(){this.onend?.();}
+     abort(){this.onend?.();}
+   }
+   Object.defineProperty(window,"SpeechRecognition",{value:FakeRecognition,configurable:true});
+ });
  await page.goto("http://127.0.0.1:4175",{waitUntil:"networkidle"});
  await page.getByRole("heading",{name:"لوحة المقرأة"}).waitFor();
  const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,main:document.querySelector("main").getBoundingClientRect().width,table:document.querySelector('[data-testid="table-scroll"]').getBoundingClientRect().width,tableScroll:document.querySelector('[data-testid="table-scroll"]').scrollWidth}));
@@ -33,6 +41,15 @@ for(const [name,type,settings] of matrix){
  await page.screenshot({path:"visual-results/"+name+"-dialog.png",animations:"disabled"});
  await dialog.getByRole("button",{name:"إغلاق النموذج"}).click();
  await page.getByRole("button",{name:"تبديل المظهر"}).click();await page.screenshot({path:"visual-results/"+name+"-dark.png",fullPage:true,animations:"disabled"});
+ const reading=page.getByTestId("reading-test");
+ await reading.getByRole("button",{name:"تجاوز الآن"}).click();
+ await reading.getByRole("heading",{name:"الحمد لله",exact:true}).waitFor();
+ await reading.getByRole("button",{name:"بدء القراءة بالمايكروفون"}).click();
+ await reading.getByText("الكلمات مطابقة مبدئيًا؛ المراجعة النهائية للمعلمة",{exact:true}).waitFor();
+ await reading.getByRole("button",{name:"التالي",exact:true}).click();
+ await reading.getByRole("heading",{name:"بسم الله",exact:true}).waitFor();
+ await reading.getByRole("button",{name:"إنهاء وإرسال للمراجعة"}).click();
+ if(await page.getByTestId("reading-finished").innerText()!=="تم الإنهاء")throw Error("Reading finish failed");
  if(errors.length)throw Error(errors.join("; "));
  results.push({name,ok:true,layout});
  }catch(e){results.push({name,ok:false,error:String(e)});}finally{await browser?.close();}
