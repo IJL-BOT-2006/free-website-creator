@@ -93,7 +93,7 @@ const EMPTY: Form = {
 };
 
 function StudentsPage() {
-  const { isAdmin, profile } = useAuth();
+  const { isAdmin } = useAuth();
   const qc = useQueryClient();
   const students = useStudents();
   const circles = useCircles();
