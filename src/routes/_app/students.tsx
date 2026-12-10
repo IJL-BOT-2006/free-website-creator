@@ -147,9 +147,10 @@ function StudentsPage() {
         notes: f.notes || null,
       };
       if (f.id) {
-        const { error } = await supabase.from("students").update(payload).eq("id", f.id);
-        if (error) throw error;
+        const { data, error } = await supabase.from("students").update(payload).eq("id", f.id).select("id").maybeSingle();
+        if (error || !data) throw new Error(error?.message ?? "لا تملكين صلاحية تعديل هذه الطالبة");
       } else {
+        if (!isAdmin) throw new Error("إضافة الطالبات متاحة للإدارة فقط");
         const { error } = await supabase.from("students").insert(payload);
         if (error) throw error;
       }
@@ -187,7 +188,13 @@ function StudentsPage() {
         type === "warning"
           ? { warnings_count: student.warnings_count + 1, status: "warned" as const }
           : { pledges_count: student.pledges_count + 1 };
-      await supabase.from("students").update(patch).eq("id", id);
+      const updated = await supabase.from("students").update(patch).eq("id", id).select("id").maybeSingle();
+      if (updated.error || !updated.data) {
+        setEventFor(null); setEventReason("");
+        void qc.invalidateQueries({ queryKey: ["student-events"] });
+        void qc.invalidateQueries({ queryKey: ["students"] });
+        throw new Error("سُجل الحدث ولكن لم يُحدّث العداد؛ راجعي السجل قبل تكرار الإجراء");
+      }
     },
     onSuccess: () => {
       toast.success("تم التسجيل");
@@ -243,11 +250,11 @@ function StudentsPage() {
       <PageHeader
         title="الطالبات"
         description="سجل الطالبات مع الحلقة والحالة والتنبيهات والتعهدات."
-        actions={
+        actions={isAdmin && (
           <Button onClick={() => setForm(EMPTY)}>
             <UserRoundPlus className="size-4" /> إضافة طالبة
           </Button>
-        }
+        )}
       />
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
