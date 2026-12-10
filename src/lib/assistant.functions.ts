@@ -723,3 +723,51 @@ export const executeAssistantAction = createServerFn({ method: "POST" })
 
     throw new Error("إجراء غير معروف");
   });
+
+
+/** Read-only diagnostics for an authenticated active administrator.
+ * The model receives a constant synthetic prompt, never institute data.
+ */
+export const checkAssistantHealth = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const sb = context.supabase;
+    const [roles, profile] = await Promise.all([
+      sb.from("user_roles").select("role").eq("user_id", context.userId),
+      sb.from("profiles").select("status").eq("id", context.userId).maybeSingle(),
+    ]);
+    if (roles.error || profile.error || profile.data?.status !== "active" ||
+        !roles.data?.some(r => r.role === "manager" || r.role === "deputy")) {
+      throw new Error("فحص النظام متاح للإدارة فقط");
+    }
+    const checks = [
+      ["الطالبات", "students"], ["الحلقات", "circles"], ["المعلمات والمشرفات", "profiles"],
+      ["حضور الطالبات", "student_attendance"], ["حضور المعلمات", "teacher_attendance"],
+      ["تقارير الحفظ", "memorization_reports"], ["السجلات", "student_lessons"],
+      ["الأرشيف", "student_archives"], ["بنك الأسئلة", "exam_questions"],
+      ["دروس الاختبارات", "exam_lessons"], ["روابط الاختبارات", "exam_links"],
+      ["نتائج الاختبارات", "exam_attempts"], ["إشعارات الاختبارات", "exam_notifications"],
+      ["المهام", "tasks"], ["الإعلانات", "announcements"], ["المكتبة", "resources"],
+      ["الطلبات", "requests"], ["سجل النظام", "system_logs"],
+    ] as const;
+    const db = await Promise.all(checks.map(async ([label, table]) => {
+      try {
+        const result = await sb.from(table).select("*", { head: true, count: "exact" }).limit(1);
+        return { label, ok: !result.error };
+      } catch { return { label, ok: false }; }
+    }));
+    let ai = { ok: false, message: "خدمة الذكاء الاصطناعي غير مهيأة" };
+    const key = process.env["LOVABLE_API_KEY"];
+    if (key) {
+      try {
+        const reply = await callGateway(key, [{ role: "user", content: "Reply only with OK. This is a connectivity test." }]);
+        const answer = reply?.choices?.[0]?.message?.content;
+        ai = typeof answer === "string" && answer.trim()
+          ? { ok: true, message: "وصل رد فعلي من خدمة الذكاء الاصطناعي" }
+          : { ok: false, message: "اتصلت بالخدمة ولكن لم يصل رد نصي" };
+      } catch (e) {
+        ai = { ok: false, message: e instanceof Error ? e.message : "تعذر الاتصال بالخدمة" };
+      }
+    }
+    return { db, ai, checkedAt: new Date().toISOString() };
+  });
