@@ -108,7 +108,7 @@ function DashboardPage() {
         description={`لوحة تحكم ${role ? ROLE_LABELS[role] : ""} — نظرة شاملة على المقرأة اليوم.`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4">
         <StatCard label="الطالبات" value={students.length} icon={<GraduationCap className="size-5" />} />
         <StatCard
           label="الحلقات"
@@ -126,7 +126,7 @@ function DashboardPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-3">
         <ChartCard
           className="lg:col-span-2"
           title="نسبة الحضور خلال أسبوعين"
@@ -209,7 +209,7 @@ function DashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ChartCard
           title="عدد الطالبات في كل حلقة"
           isEmpty={perCircle.length === 0}
