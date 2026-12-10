@@ -173,28 +173,8 @@ function StudentsPage() {
       type: "warning" | "pledge";
       reason: string;
     }) => {
-      const student = all.find((s) => s.id === id);
-      if (!student) throw new Error("الطالبة غير موجودة");
-      const level = type === "warning" ? String(Math.min(student.warnings_count + 1, 3)) : null;
-      const { error } = await supabase.from("student_events").insert({
-        student_id: id,
-        event_type: type,
-        reason,
-        to_value: level,
-        actor_id: profile?.id ?? null,
-      });
-      if (error) throw error;
-      const patch =
-        type === "warning"
-          ? { warnings_count: student.warnings_count + 1, status: "warned" as const }
-          : { pledges_count: student.pledges_count + 1 };
-      const updated = await supabase.from("students").update(patch).eq("id", id).select("id").maybeSingle();
-      if (updated.error || !updated.data) {
-        setEventFor(null); setEventReason("");
-        void qc.invalidateQueries({ queryKey: ["student-events"] });
-        void qc.invalidateQueries({ queryKey: ["students"] });
-        throw new Error("سُجل الحدث ولكن لم يُحدّث العداد؛ راجعي السجل قبل تكرار الإجراء");
-      }
+      const { error } = await supabase.rpc("record_student_event", { _student_id: id, _event: type, _reason: reason });
+      if (error) throw new Error(error.message);
     },
     onSuccess: () => {
       toast.success("تم التسجيل");
