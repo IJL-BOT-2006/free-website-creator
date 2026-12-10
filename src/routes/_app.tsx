@@ -129,6 +129,16 @@ function AppLayout() {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    const media = window.matchMedia("(min-width: 1280px)");
+    const reset = () => { if (media.matches) setOpen(false); };
+    media.addEventListener("change", reset);
+    return () => { window.removeEventListener("keydown", closeOnEscape); media.removeEventListener("change", reset); };
+  }, [open]);
+
   if (loading || !session) {
     return (
       <div className="surface-hero flex min-h-screen flex-col items-center justify-center gap-4 bg-background">
@@ -144,13 +154,13 @@ function AppLayout() {
 
   return (
     <div
-      className="min-h-dvh min-w-0 bg-background"
+      className="app-shell min-h-dvh min-w-0 bg-background"
       style={{ "--page-accent": accentFor(pathname) } as CSSProperties}
     >
 
-      <aside
+      <aside id="app-sidebar"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] overscroll-contain overflow-y-auto border-l border-sidebar-border bg-sidebar bg-[linear-gradient(190deg,color-mix(in_oklab,var(--color-sidebar-accent)_60%,var(--color-sidebar))_0%,var(--color-sidebar)_45%)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sidebar-foreground shadow-[var(--shadow-lift)] transition-transform duration-300 lg:translate-x-0",
+          "fixed inset-y-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] overscroll-contain overflow-y-auto border-l border-sidebar-border bg-sidebar bg-[linear-gradient(190deg,color-mix(in_oklab,var(--color-sidebar-accent)_60%,var(--color-sidebar))_0%,var(--color-sidebar)_45%)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sidebar-foreground shadow-[var(--shadow-lift)] transition-transform duration-300 xl:translate-x-0",
           open ? "translate-x-0" : "translate-x-full lg:translate-x-0",
         )}
       >
@@ -162,7 +172,7 @@ function AppLayout() {
           </div>
           <button
             type="button"
-            className="mr-auto lg:hidden"
+            className="mr-auto xl:hidden"
             aria-label="إغلاق القائمة"
             onClick={() => setOpen(false)}
           >
@@ -225,12 +235,14 @@ function AppLayout() {
         />
       )}
 
-      <div className="min-w-0 lg:pr-72">
-        <header className="sticky top-0 z-30 flex min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background/80 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] sm:px-4 shadow-[var(--shadow-soft)] backdrop-blur-xl lg:px-8">
+      <div className="min-w-0 xl:pr-72">
+        <header className="sticky top-0 z-30 flex min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background/80 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] sm:px-4 shadow-[var(--shadow-soft)] backdrop-blur-xl xl:px-8">
           <button
             type="button"
             className="grid size-10 shrink-0 place-items-center lg:hidden"
             aria-label="فتح القائمة"
+            aria-expanded={open}
+            aria-controls="app-sidebar"
             onClick={() => setOpen(true)}
           >
             <Menu className="size-5" />
@@ -247,7 +259,7 @@ function AppLayout() {
             <ThemeToggle />
           </div>
         </header>
-        <main key={pathname} className="page-enter mx-auto w-full min-w-0 max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6 lg:py-8 xl:px-10">
+        <main key={pathname} className="app-content page-enter mx-auto w-full min-w-0 max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6 xl:py-8 xl:px-10">
           {denied ? <div role="alert" className="card-panel mx-auto max-w-xl p-6 text-center"><p className="font-semibold">هذه الصفحة غير متاحة لصلاحيات حسابك</p><Link to="/" className="mt-4 inline-block text-sm font-semibold text-primary underline">العودة للرئيسية</Link></div> : <Outlet />}
         </main>
       </div>
