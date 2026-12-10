@@ -110,8 +110,8 @@ function ResourcesPage() {
 
   const setArchived = useMutation({
     mutationFn: async (v: { id: string; archived: boolean }) => {
-      const { error } = await supabase.from("resources").update({ archived: v.archived }).eq("id", v.id);
-      if (error) throw error;
+      const { data, error } = await supabase.from("resources").update({ archived: v.archived }).eq("id", v.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر تغيير حالة العنصر");
     },
     onSuccess: (_, v) => {
       toast.success(v.archived ? "تمت الأرشفة" : "تمت الاستعادة");
