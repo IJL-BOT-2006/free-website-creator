@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
 
-import { askAssistant, executeAssistantAction } from "@/lib/assistant.functions";
+import { askAssistant, executeAssistantAction, checkAssistantHealth } from "@/lib/assistant.functions";
 import type { PendingAction, Preview } from "@/lib/assistant.functions";
 import { useAuth } from "@/lib/auth";
 import { ROLE_LABELS, type AppRole } from "@/lib/constants";
@@ -70,6 +70,14 @@ function AssistantPage() {
   const roleKey: AppRole = role ?? "teacher";
   const askFn = useServerFn(askAssistant);
   const executeFn = useServerFn(executeAssistantAction);
+  const healthFn = useServerFn(checkAssistantHealth);
+  const [health, setHealth] = useState<{ db: { label: string; ok: boolean }[]; ai: { ok: boolean; message: string }; checkedAt: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [healthError, setHealthError] = useState("");
+  async function verifyHealth() {
+    setChecking(true); setHealthError(""); setHealth(null);
+    try { setHealth(await healthFn()); } catch (e) { setHealthError(e instanceof Error ? e.message : "تعذر الفحص"); } finally { setChecking(false); }
+  }
   const qc = useQueryClient();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<"ready" | "submitted" | "error">("ready");
@@ -155,6 +163,20 @@ function AssistantPage() {
         </div>
       </div>
 
+      {(role === "manager" || role === "deputy") && (
+        <details className="mb-4 rounded-2xl border border-border bg-card p-3">
+          <summary className="cursor-pointer text-sm font-semibold">فحص اتصال النظام والمساعد الذكي</summary>
+          <p className="mt-2 text-xs leading-6 text-muted-foreground">فحص القراءة من قاعدة البيانات ورد خدمة الذكاء الاصطناعي. لا يعدّل أي بيانات، ويستخدم طلبًا قصيرًا واحدًا من رصيد المساعد إن كان متاحًا.</p>
+          <Button className="mt-2" size="sm" variant="outline" disabled={checking || executing || status === "submitted"} onClick={verifyHealth}>{checking ? "جارٍ الفحص…" : "تشغيل الفحص"}</Button>
+          {healthError && <p role="alert" className="mt-2 text-sm text-destructive">{healthError}</p>}
+          {health && <div className="mt-3 space-y-2 text-sm" role="status">
+            <p className="font-semibold">{health.db.filter(x => x.ok).length} من {health.db.length} استعلام قراءة ناجح</p>
+            <div className="grid gap-1 sm:grid-cols-2">{health.db.map(x => <p key={x.label} className={x.ok ? "text-success" : "text-destructive"}>{x.ok ? "✓" : "×"} {x.label}</p>)}</div>
+            <p className={health.ai.ok ? "text-success" : "text-destructive"}>{health.ai.ok ? "✓" : "×"} {health.ai.message}</p>
+            <p className="text-xs text-muted-foreground">هذا فحص اتصال وقراءة، وليس اختبارًا لكامل الأزرار والصلاحيات أو الحفظ.</p>
+          </div>}
+        </details>
+      )}
       <div className="card-panel flex min-h-[26rem] flex-1 flex-col overflow-hidden">
         <Conversation className="h-[clamp(18rem,48dvh,36rem)] min-h-0 flex-1">
           <ConversationContent className="gap-5">
