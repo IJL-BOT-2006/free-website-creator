@@ -98,11 +98,11 @@ function ReportsPage() {
 
   const approve = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("memorization_reports")
         .update({ approved: true, approved_at: new Date().toISOString(), approved_by: profile?.id ?? null })
-        .eq("id", id);
-      if (error) throw error;
+        .eq("id", id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر اعتماد التقرير أو لا تملكين الصلاحية");
     },
     onSuccess: () => {
       toast.success("تم اعتماد التقرير");
