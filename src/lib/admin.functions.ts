@@ -40,7 +40,8 @@ export const createAccount = createServerFn({ method: "POST" })
 
   .handler(async ({ data, context }) => {
     const { assertAdmin, createStaff, logAction } = await import("./admin.server");
-    await assertAdmin(context.userId);
+    const roles = await assertAdmin(context.userId);
+    if (data.role === "manager" && !roles.includes("manager")) throw new Error("إنشاء حساب مديرة من صلاحيات المديرة فقط");
     const result = await createStaff(data);
     await logAction(context.userId, "الحسابات", `إنشاء حساب: ${data.fullName}`);
     return result;
@@ -51,7 +52,11 @@ export const resetAccountPassword = createServerFn({ method: "POST" })
   .inputValidator((data: { userId: string; password: string }) => data)
   .handler(async ({ data, context }) => {
     const { assertAdmin, setPassword, logAction } = await import("./admin.server");
-    await assertAdmin(context.userId);
+    const roles = await assertAdmin(context.userId);
+    if (!roles.includes("manager")) {
+      const target = await context.supabase.from("user_roles").select("role").eq("user_id", data.userId);
+      if (target.error || !target.data?.length || target.data.some(r => r.role === "manager" || r.role === "deputy")) throw new Error("تعديل كلمة مرور الإدارة من صلاحيات المديرة فقط");
+    }
     await setPassword(data.userId, data.password);
     await logAction(context.userId, "الحسابات", "إعادة تعيين كلمة المرور", {
       target: data.userId,
