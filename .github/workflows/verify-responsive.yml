@@ -1,0 +1,45 @@
+name: Verify responsive design
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/visual/**'
+      - '.github/workflows/verify-responsive.yml'
+permissions:
+  contents: read
+concurrency:
+  group: responsive-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Install browser test tools outside the app
+        run: |
+          echo "VISUAL_DEPS=$RUNNER_TEMP/visual-deps" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/visual-deps" --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/visual-deps/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Start isolated component fixture
+        run: |
+          bunx vite --config tests/visual/vite.config.ts > "$RUNNER_TEMP/visual-vite.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4175/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/visual-vite.log"
+          exit 1
+      - name: Test seven viewport profiles
+        run: node tests/visual/check.mjs
+      - name: Save synthetic screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-design-check
+          path: visual-results/
+          retention-days: 14
