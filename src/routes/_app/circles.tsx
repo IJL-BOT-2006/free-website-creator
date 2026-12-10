@@ -101,23 +101,40 @@ function CirclesPage() {
       };
       let id = f.id;
       if (id) {
-        const { error } = await supabase.from("circles").update(payload).eq("id", id);
-        if (error) throw error;
+        const { data, error } = await supabase.from("circles").update(payload).eq("id", id).select("id").maybeSingle();
+        if (error || !data) throw new Error(error?.message ?? "لا تملكين صلاحية تعديل الحلقة");
       } else {
         const { data, error } = await supabase.from("circles").insert(payload).select("id").single();
         if (error) throw error;
         id = data.id;
       }
-      await supabase.from("circle_teachers").delete().eq("circle_id", id!);
-      await supabase.from("circle_supervisors").delete().eq("circle_id", id!);
-      if (f.teachers.length)
-        await supabase
-          .from("circle_teachers")
-          .insert(f.teachers.map((t) => ({ circle_id: id!, teacher_id: t })));
-      if (f.supervisors.length)
-        await supabase
-          .from("circle_supervisors")
-          .insert(f.supervisors.map((s) => ({ circle_id: id!, supervisor_id: s })));
+      const [oldTeachers, oldSupervisors] = await Promise.all([
+        supabase.from("circle_teachers").select("teacher_id").eq("circle_id", id!),
+        supabase.from("circle_supervisors").select("supervisor_id").eq("circle_id", id!),
+      ]);
+      if (oldTeachers.error || oldSupervisors.error) throw new Error("تعذر قراءة التعيينات الحالية؛ راجعي الحلقة قبل إعادة الحفظ");
+      const teachers = new Set(oldTeachers.data.map(x => x.teacher_id));
+      const supervisors = new Set(oldSupervisors.data.map(x => x.supervisor_id));
+      const newTeachers = [...new Set(f.teachers)].filter(x => !teachers.has(x));
+      const newSupervisors = [...new Set(f.supervisors)].filter(x => !supervisors.has(x));
+      const removeTeachers = [...teachers].filter(x => !f.teachers.includes(x));
+      const removeSupervisors = [...supervisors].filter(x => !f.supervisors.includes(x));
+      if (newTeachers.length) {
+        const r = await supabase.from("circle_teachers").insert(newTeachers.map(t => ({ circle_id: id!, teacher_id: t })));
+        if (r.error) throw r.error;
+      }
+      if (newSupervisors.length) {
+        const r = await supabase.from("circle_supervisors").insert(newSupervisors.map(s => ({ circle_id: id!, supervisor_id: s })));
+        if (r.error) throw r.error;
+      }
+      if (removeTeachers.length) {
+        const r = await supabase.from("circle_teachers").delete().eq("circle_id", id!).in("teacher_id", removeTeachers);
+        if (r.error) throw r.error;
+      }
+      if (removeSupervisors.length) {
+        const r = await supabase.from("circle_supervisors").delete().eq("circle_id", id!).in("supervisor_id", removeSupervisors);
+        if (r.error) throw r.error;
+      }
     },
     onSuccess: () => {
       toast.success("تم الحفظ");
@@ -130,11 +147,11 @@ function CirclesPage() {
 
   const quickSave = useMutation({
     mutationFn: async (f: QuickForm) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("circles")
         .update({ days: f.days, time_text: f.time_text || null })
-        .eq("id", f.id);
-      if (error) throw error;
+        .eq("id", f.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "لا تملكين صلاحية تحديث الموعد");
     },
     onSuccess: () => {
       toast.success("تم تحديث موعد الحلقة");
@@ -146,8 +163,8 @@ function CirclesPage() {
 
   const setArchived = useMutation({
     mutationFn: async ({ id, value }: { id: string; value: boolean }) => {
-      const { error } = await supabase.from("circles").update({ archived: value }).eq("id", id);
-      if (error) throw error;
+      const { data, error } = await supabase.from("circles").update({ archived: value }).eq("id", id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر تعديل حالة الأرشفة");
     },
     onSuccess: (_d, v) => {
       toast.success(v.value ? "تمت أرشفة الحلقة" : "تمت استعادة الحلقة");
@@ -159,10 +176,12 @@ function CirclesPage() {
   async function openEdit(id: string) {
     const c = circles.data?.find((x) => x.id === id);
     if (!c) return;
-    const [{ data: t }, { data: s }] = await Promise.all([
+    const [teacherResult, supervisorResult] = await Promise.all([
       supabase.from("circle_teachers").select("teacher_id").eq("circle_id", id),
       supabase.from("circle_supervisors").select("supervisor_id").eq("circle_id", id),
     ]);
+    if (teacherResult.error || supervisorResult.error) { toast.error("تعذر تحميل تعيينات الحلقة"); return; }
+    const t = teacherResult.data, s = supervisorResult.data;
     setForm({
       id: c.id,
       name: c.name,
