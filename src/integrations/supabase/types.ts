@@ -1231,6 +1231,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_student_event: { Args: { _student_id: string; _event: string; _reason: string }; Returns: undefined }
       can_view_circle: {
         Args: { _circle_id: string; _user_id: string }
         Returns: boolean
