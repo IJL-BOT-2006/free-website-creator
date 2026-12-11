@@ -75,7 +75,9 @@ const EMPTY_FORM = {
 };
 
 function TeachersPage() {
-  const { isAdmin, isManager } = useAuth();
+  const { isAdmin, isManager, profile } = useAuth();
+  const [archived,setArchived]=useState(false);
+  const [archiveFor,setArchiveFor]=useState<{id:string;name:string}|null>(null);
   const qc = useQueryClient();
   const staff = useStaff();
   const rates = useTeacherAttendanceRates();
@@ -142,6 +144,8 @@ function TeachersPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const visible=(staff.data??[]).filter(s=>archived?s.status==="archived":s.status!=="archived");
+  const canManage=(s:NonNullable<typeof staff.data>[number])=>isAdmin&&s.id!==profile?.id&&s.role!=="manager"&&(isManager||s.role!=="deputy");
   return (
     <div>
       <PageHeader
@@ -156,8 +160,10 @@ function TeachersPage() {
         }
       />
 
-      {staff.data?.length ? (
-        <div className="card-panel overflow-x-auto">
+      <div className="mb-4 flex flex-wrap gap-2"><Button variant={archived?"outline":"secondary"} onClick={()=>setArchived(false)}>الحسابات الحالية</Button><Button variant={archived?"secondary":"outline"} onClick={()=>setArchived(true)}>المؤرشفة</Button></div>
+      <div className="space-y-3 md:hidden">{visible.map(s=><article key={s.id} className="rounded-xl border bg-card p-4"><div className="flex items-start justify-between gap-2"><div><p className="font-bold">{s.full_name}</p><p className="text-xs text-muted-foreground">{s.role?ROLE_LABELS[s.role]:"—"} · {s.username_display??s.full_name}</p></div><StatusPill label={ACCOUNT_STATUS_LABELS[s.status]??s.status} tone={s.status==="active"?"success":"warning"}/></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={()=>setDetailsId(s.id)}>البيانات {isAdmin?"والتعديل":""}</Button><Button variant="ghost" size="sm" onClick={()=>setMonthlyId(s.id)}>الحضور</Button>{canManage(s)&&<><Button variant="ghost" size="sm" onClick={()=>setResetFor(s.id)}>كلمة المرور</Button><Button variant="secondary" size="sm" onClick={()=>setStatus.mutate({id:s.id,status:s.status==="active"?"suspended":"active"})}>{s.status==="active"?"إيقاف":"تفعيل"}</Button>{s.status!=="archived"&&<Button variant="ghost" size="sm" className="text-destructive" onClick={()=>setArchiveFor({id:s.id,name:s.full_name})}>إزالة الحساب</Button>}</>}</div>{isManager&&canManage(s)&&s.status!=="archived"&&<Select value={s.role??"teacher"} onValueChange={v=>changeRole.mutate({userId:s.id,role:v as AppRole})}><SelectTrigger className="mt-3"><SelectValue/></SelectTrigger><SelectContent>{ROLE_ORDER.map(r=><SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select>}</article>)}</div>
+      {visible.length ? (
+        <div className="card-panel hidden overflow-x-auto md:block">
           <table className="table-elegant w-full text-right text-sm">
             <thead className="bg-muted/60 text-xs text-muted-foreground">
               <tr>
@@ -170,7 +176,7 @@ function TeachersPage() {
               </tr>
             </thead>
             <tbody>
-              {staff.data.map((s) => (
+              {visible.map((s) => (
                 <tr key={s.id} className="border-t border-border">
                   <td className="px-4 py-3">
                     <button
@@ -204,7 +210,7 @@ function TeachersPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    {isManager ? (
+                    {isManager && canManage(s) ? (
                       <Select
                         value={s.role ?? "teacher"}
                         onValueChange={(v) => changeRole.mutate({ userId: s.id, role: v as AppRole })}
@@ -230,9 +236,9 @@ function TeachersPage() {
                     {isAdmin && (
                       <div className="flex flex-wrap justify-end gap-1">
                         <Button size="sm" variant="ghost" onClick={() => setDetailsId(s.id)}>
-                          <Eye className="size-3.5" /> البيانات
+                          <Eye className="size-3.5" /> البيانات والتعديل
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setResetFor(s.id)}>
+                        {canManage(s)&&<><Button size="sm" variant="ghost" onClick={() => setResetFor(s.id)}>
                           <KeyRound className="size-3.5" /> كلمة المرور
                         </Button>
                         <Button
@@ -246,7 +252,7 @@ function TeachersPage() {
                           }
                         >
                           {s.status === "active" ? "إيقاف" : "تفعيل"}
-                        </Button>
+                        </Button>{s.status!=="archived"&&<Button size="sm" variant="ghost" className="text-destructive" onClick={()=>setArchiveFor({id:s.id,name:s.full_name})}>إزالة الحساب</Button>}</>}
                       </div>
                     )}
                   </td>
@@ -259,6 +265,7 @@ function TeachersPage() {
         <EmptyState title="لا توجد حسابات" description="أنشئي أول حساب للكادر." />
       )}
 
+      <Dialog open={!!archiveFor} onOpenChange={v=>!v&&setArchiveFor(null)}><DialogContent><DialogHeader><DialogTitle>إزالة حساب {archiveFor?.name}؟</DialogTitle></DialogHeader><p className="text-sm">سيُمنع تسجيل الدخول ويحفظ الحساب في الأرشيف مع سجلاته. يمكن استعادته لاحقًا.</p><DialogFooter><Button variant="outline" onClick={()=>setArchiveFor(null)}>إلغاء</Button><Button disabled={setStatus.isPending} onClick={()=>{if(archiveFor)setStatus.mutate({id:archiveFor.id,status:"archived"},{onSuccess:()=>setArchiveFor(null)});}}>تأكيد الإزالة</Button></DialogFooter></DialogContent></Dialog>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
