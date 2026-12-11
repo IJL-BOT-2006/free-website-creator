@@ -20,3 +20,11 @@ export async function openMedia(path: string) {
   const url = await signedUrl(path);
   window.open(url, "_blank", "noopener");
 }
+
+export async function downloadMedia(path: string, name: string) {
+  const ext = path.split(".").pop() ?? "bin";
+  const filename = name.replace(/[\\/:*?"<>|]/g, "_") + (name.toLowerCase().endsWith("." + ext.toLowerCase()) ? "" : "." + ext);
+  const { data,error } = await supabase.storage.from("media").createSignedUrl(path, 300, { download: filename });
+  if(error) throw new Error(error.message);
+  const a=document.createElement("a");a.href=data.signedUrl;a.rel="noopener";a.click();
+}
