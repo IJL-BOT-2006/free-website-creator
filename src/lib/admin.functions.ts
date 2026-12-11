@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { accountInput, bootstrapInput, passwordInput, resetPasswordInput, roleInput } from "./admin-input";
@@ -73,4 +74,21 @@ export const changeAccountRole = createServerFn({ method: "POST" })
 export const loginDirectory = createServerFn({ method: "GET" }).handler(async () => {
   const { listDirectory } = await import("./admin.server");
   return listDirectory();
+});
+
+export const updateStaffDetails = createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+.inputValidator((data:unknown)=>accountInput.omit({password:true,role:true,phoneCode:true}).extend({userId:z.string().uuid()}).parse(data))
+.handler(async ({data,context})=>{
+ const {assertAdmin,logAction}=await import("./admin.server");
+ const roles=await assertAdmin(context.userId);
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+ const target=await supabaseAdmin.from("user_roles").select("role").eq("user_id",data.userId);
+ if(target.error||!target.data?.length||(!roles.includes("manager")&&target.data.some(x=>x.role==="manager"||x.role==="deputy")))throw new Error("لا تملكين صلاحية تعديل هذا الحساب");
+ const display=data.username.trim()||data.fullName;
+ const existing=await supabaseAdmin.from("profiles").select("id").eq("username_display",display).neq("id",data.userId).limit(1);
+ if(existing.error||existing.data?.length)throw new Error("اسم الدخول مستخدم أو تعذر التحقق منه");
+ const result=await supabaseAdmin.from("profiles").update({full_name:data.fullName,username_display:display,phone:data.phone||null,birth_date:data.birthDate||null,education_level:data.educationLevel||null,occupation:data.occupation||null,origin_country:data.originCountry||null,residence_country:data.residenceCountry||null,notes:data.notes||null}).eq("id",data.userId).select("id").single();
+ if(result.error||!result.data)throw new Error(result.error?.message??"تعذر حفظ البيانات");
+ await logAction(context.userId,"الحسابات","تعديل بيانات حساب",{target:data.userId});
+ return {ok:true};
 });
