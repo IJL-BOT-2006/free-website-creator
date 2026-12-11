@@ -396,3 +396,13 @@
   .page-enter, .rise-in { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* A quieter administrative surface; the identity colors remain unchanged. */
+.app-shell .page-aura { display: none; }
+.app-shell .surface-hero { background-image: none; }
+.app-shell .card-luxe { background-image: none; box-shadow: var(--shadow-soft); }
+.app-shell .page-enter, .app-shell .rise-in { animation: none; }
+.nav-liquid-indicator { pointer-events:none; position:absolute; inset-inline:0; border-radius:12px; background:linear-gradient(115deg,color-mix(in oklab,var(--color-sidebar-accent) 92%,white 8%),var(--color-sidebar-accent)); border:1px solid color-mix(in oklab,var(--color-sidebar-primary) 22%,transparent); box-shadow:0 4px 14px #0002,inset 0 1px 0 #ffffff17; transition:top 240ms cubic-bezier(.2,.8,.2,1),height 200ms,opacity 120ms; }
+.nav-liquid-indicator::after { content:""; position:absolute; inset-block:6px; inset-inline-start:0; width:4px; background:var(--color-sidebar-primary); border-radius:99px; }
+.menu-edge-swipe { touch-action:pan-y; }
+@media (prefers-reduced-motion:reduce) { .nav-liquid-indicator { transition:none; } }
