@@ -104,8 +104,8 @@ function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`أهلًا ${profile?.full_name ?? ""}`}
-        description={`لوحة تحكم ${role ? ROLE_LABELS[role] : ""} — نظرة شاملة على المقرأة اليوم.`}
+        title="رسالة اليوم 💌"
+        description="رسائل اليوم بانتظار اعتماد النصوص."
       />
 
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4">
