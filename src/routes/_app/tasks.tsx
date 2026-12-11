@@ -23,7 +23,7 @@ import {
   TASK_STATUS_LABELS,
   formatDate,
 } from "@/lib/constants";
-import { EmptyState, PageHeader, StatCard, StatusPill } from "@/components/page-parts";
+import { EmptyState, StatusPill } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -176,6 +176,8 @@ function TasksPage() {
   const [filterPriority, setFilterPriority] = useState("all");
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [selectedDay, setSelectedDay] = useState("");
+  const [statusFilter,setStatusFilter]=useState("all");
+  const [calendarOpen,setCalendarOpen]=useState(false);
 
   const tasks = useQuery({
     queryKey: ["tasks"],
@@ -255,63 +257,26 @@ function TasksPage() {
 
   return (
     <div>
-      <PageHeader
-        title="المهام"
-        description="لوحة كانبان لمتابعة المهام الداخلية بحسب الحالة والأولوية."
-        actions={
-          isAdmin && (
-            <Button onClick={() => setOpen(true)}>
-              <Plus className="size-4" /> مهمة جديدة
-            </Button>
-          )
-        }
-      />
-
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="قيد التنفيذ" value={counts["in_progress"] ?? 0} icon={<CircleDashed className="size-5" />} tone="warning" />
-        <StatCard label="تم الإنجاز" value={counts["done"] ?? 0} icon={<CheckCircle2 className="size-5" />} tone="success" />
-        <StatCard label="لم يتم" value={counts["not_done"] ?? 0} icon={<XCircle className="size-5" />} tone="danger" />
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="font-display text-2xl font-bold">المهام</h1><p className="mt-1 text-sm text-muted-foreground">تابعي العمل اليومي للكادر ومواعيد الإنجاز.</p></div>
+        {isAdmin&&<Button onClick={()=>setOpen(true)}><Plus className="size-4"/> مهمة جديدة</Button>}
+      </header>
+      <div className="mb-4 grid grid-cols-3 divide-x divide-x-reverse rounded-xl border bg-card">
+        {COLUMNS.map(col=><button type="button" key={col.key} aria-pressed={statusFilter===col.key} onClick={()=>setStatusFilter(statusFilter===col.key?"all":col.key)} className={cn("min-w-0 px-2 py-3 text-center transition-colors",statusFilter===col.key&&"bg-muted/60")}><col.icon className="mx-auto mb-1 size-4 text-primary"/><span className="block font-display text-2xl font-bold">{counts[col.key]??0}</span><span className="block text-xs text-muted-foreground">{col.label}</span></button>)}
       </div>
-
-      <div className="card-panel mb-6 flex flex-wrap gap-3 p-4">
-        <Select value={filterAssignee} onValueChange={setFilterAssignee}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="المكلّفة" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل الكادر</SelectItem>
-            {(staff.data ?? []).map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filterPriority} onValueChange={setFilterPriority}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="الأولوية" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل الأولويات</SelectItem>
-            {Object.entries(PRIORITY_LABELS).map(([k, v]) => (
-              <SelectItem key={k} value={k}>{v}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Select value={filterAssignee} onValueChange={setFilterAssignee}><SelectTrigger className="min-w-0 flex-1 sm:max-w-48"><SelectValue placeholder="المكلّفة"/></SelectTrigger><SelectContent><SelectItem value="all">كل الكادر</SelectItem>{(staff.data??[]).map(s=><SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}</SelectContent></Select>
+        <Select value={filterPriority} onValueChange={setFilterPriority}><SelectTrigger className="min-w-0 flex-1 sm:max-w-44"><SelectValue placeholder="الأولوية"/></SelectTrigger><SelectContent><SelectItem value="all">كل الأولويات</SelectItem>{Object.entries(PRIORITY_LABELS).map(([k,v])=><SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select>
+        <Button variant="outline" aria-expanded={calendarOpen} onClick={()=>setCalendarOpen(v=>!v)}><CalendarDays className="size-4"/> التقويم</Button>
+        {(statusFilter!=="all"||selectedDay)&&<Button size="sm" variant="ghost" onClick={()=>{setStatusFilter("all");setSelectedDay("");}}>مسح التصفية</Button>}
       </div>
-
-      <MonthCalendar
-        month={month}
-        onMonthChange={setMonth}
-        selected={selectedDay}
-        onSelect={(d) => setSelectedDay(d === selectedDay ? "" : d)}
-        tasks={(tasks.data ?? []).map((t) => ({
-          due: t.due_date,
-          status: t.status,
-          title: t.title,
-        }))}
-      />
-
+      {calendarOpen&&<MonthCalendar month={month} onMonthChange={setMonth} selected={selectedDay} onSelect={d=>setSelectedDay(d===selectedDay?"":d)} tasks={(tasks.data??[]).map(t=>({due:t.due_date,status:t.status,title:t.title}))}/>}
       {rows.length ? (
-        <div className="grid gap-5 lg:grid-cols-3">
-          {COLUMNS.map((col) => {
+        <div className={cn("grid gap-4",statusFilter==="all"?"xl:grid-cols-3":"") }>
+          {COLUMNS.filter(col=>statusFilter==="all"||statusFilter===col.key).map((col) => {
             const items = rows.filter((t) => t.status === col.key);
             return (
-              <section key={col.key} className={cn("rounded-2xl border-t-4 bg-muted/30 p-3", col.ring)}>
+              <section key={col.key} className={cn("rounded-xl border-t-2 bg-muted/20 p-3", col.ring)}>
                 <header className="mb-3 flex items-center justify-between px-2">
                   <p className="flex items-center gap-2 text-sm font-bold">
                     <col.icon className="size-4 text-primary" /> {col.label}
@@ -328,7 +293,7 @@ function TasksPage() {
                     return (
                       <article
                         key={t.id}
-                        className="card-panel space-y-3 p-4 transition-shadow hover:shadow-md"
+                        className="rounded-lg border bg-card space-y-3 p-4"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-semibold leading-6">
