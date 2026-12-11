@@ -57,6 +57,13 @@
       "when": 1796920000000,
       "tag": "0007_exam_active_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797004800000,
+      "tag": "0008_exam_recipient_tracking",
+      "breakpoints": true
     }
   ]
 }
