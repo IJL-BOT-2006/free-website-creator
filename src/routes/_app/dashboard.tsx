@@ -18,6 +18,7 @@ import { BookOpenText, CalendarCheck, GraduationCap, Inbox, TrendingUp, Users } 
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { dailyMessage, localMessageDay } from "@/lib/daily-messages";
 import { ROLE_LABELS, STUDENT_STATUS_LABELS } from "@/lib/constants";
 import { ChartCard, PageHeader, StatCard } from "@/components/page-parts";
 
@@ -45,6 +46,7 @@ function lastDays(n: number) {
 
 function DashboardPage() {
   const { profile, role } = useAuth();
+  const message=dailyMessage(profile?.id??"guest",localMessageDay());
   const days = lastDays(14);
 
   const { data } = useQuery({
@@ -105,7 +107,7 @@ function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="رسالة اليوم 💌"
-        description="رسائل اليوم بانتظار اعتماد النصوص."
+        description={message??"رسائل اليوم بانتظار اعتماد النصوص."}
       />
 
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4">
