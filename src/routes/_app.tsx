@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, useRef, useLayoutEffect, type CSSProperties } from "react";
 import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Archive,
@@ -90,13 +90,21 @@ function AppLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState({ top: 0, height: 0 });
+  useLayoutEffect(() => {
+    const nav = navRef.current; if (!nav) return;
+    const update = () => { const link = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-path]")).find(el => el.dataset.navPath === (target ?? pathname)); if (link) setIndicator({top:link.offsetTop,height:link.offsetHeight}); };
+    update(); const resize = new ResizeObserver(update); resize.observe(nav); return () => resize.disconnect();
+  }, [target, pathname, role, open]);
 
   useEffect(() => {
     if (!loading && !session) navigate({ to: "/", replace: true });
   }, [loading, session, navigate]);
 
   useEffect(() => {
-    setOpen(false);
+    setOpen(false); setTarget(null);
   }, [pathname]);
 
   useEffect(() => {
@@ -107,7 +115,8 @@ function AppLayout() {
       const t = e.touches[0];
       if (!t) return;
       startY = t.clientY;
-      fromEdge = window.innerWidth - t.clientX < 32;
+      if (window.innerWidth >= 1280 || (e.target instanceof Element && e.target.closest("input,textarea,select,[role=dialog],.overflow-x-auto"))) { startX = null; return; }
+      fromEdge = window.innerWidth - t.clientX < 56 || (e.target instanceof Element && !!e.target.closest("[data-menu-swipe]"));
       startX = fromEdge || open ? t.clientX : null;
     };
     const onEnd = (e: TouchEvent) => {
@@ -116,16 +125,18 @@ function AppLayout() {
       const dx = startX - t.clientX;
       const vertical = Math.abs(t.clientY - startY);
       // سحب من الحافة اليمنى إلى اليسار: فتح القائمة
-      if (!open && fromEdge && dx > 60 && vertical < 70) setOpen(true);
+      if (!open && fromEdge && dx > 48 && vertical < 55) setOpen(true);
       // سحب من اليسار إلى اليمين والقائمة مفتوحة: إغلاقها
-      if (open && dx < -60 && vertical < 70) setOpen(false);
+      if (open && dx < -48 && vertical < 55) setOpen(false);
       startX = null;
     };
     window.addEventListener("touchstart", onStart, { passive: true });
+    const cancel = () => { startX = null; };
+    window.addEventListener("touchcancel", cancel, { passive: true });
     window.addEventListener("touchend", onEnd, { passive: true });
     return () => {
       window.removeEventListener("touchstart", onStart);
-      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchend", onEnd); window.removeEventListener("touchcancel", cancel);
     };
   }, [open]);
 
@@ -160,8 +171,8 @@ function AppLayout() {
 
       <aside id="app-sidebar"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] overscroll-contain overflow-y-auto border-l border-sidebar-border bg-sidebar bg-[linear-gradient(190deg,color-mix(in_oklab,var(--color-sidebar-accent)_60%,var(--color-sidebar))_0%,var(--color-sidebar)_45%)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sidebar-foreground shadow-[var(--shadow-lift)] transition-transform duration-300 xl:translate-x-0",
-          open ? "translate-x-0" : "translate-x-full lg:translate-x-0",
+          "fixed inset-y-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] overscroll-contain overflow-y-auto border-l border-sidebar-border bg-sidebar bg-[linear-gradient(190deg,color-mix(in_oklab,var(--color-sidebar-accent)_60%,var(--color-sidebar))_0%,var(--color-sidebar)_45%)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sidebar-foreground shadow-[var(--shadow-lift)] transition-transform duration-200 xl:translate-x-0",
+          open ? "translate-x-0" : "translate-x-full xl:translate-x-0",
         )}
       >
         <div className="mb-6 flex items-center gap-3 px-2">
@@ -181,25 +192,30 @@ function AppLayout() {
         </div>
         <div className="gold-divider mb-5" />
 
-        <nav className="space-y-1">
+        <nav ref={navRef} className="relative space-y-1">
+          <span aria-hidden className="nav-liquid-indicator" style={{top:indicator.top,height:indicator.height,opacity:indicator.height?1:0}} />
           {items.map((item) => {
             const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
             return (
               <Link
                 key={item.to}
                 to={item.to}
+                data-nav-path={item.to}
+                aria-current={active ? "page" : undefined}
+                onClick={() => {setTarget(item.to); if(item.to===pathname) setOpen(false);}}
+                preload="intent"
                 className={cn(
                   "group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm transition-all duration-200",
                   active
-                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-sm"
-                    : "text-sidebar-foreground/75 hover:translate-x-[-2px] hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
+                    ? "font-semibold text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/30 hover:text-sidebar-accent-foreground",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
                     "absolute inset-y-1.5 right-0 w-1 rounded-full bg-sidebar-primary transition-opacity",
-                    active ? "opacity-100" : "opacity-0",
+                    "opacity-0",
                   )}
                 />
                 <item.icon
@@ -228,18 +244,19 @@ function AppLayout() {
         </button>
       </aside>
 
+      <div aria-hidden data-menu-swipe className="menu-edge-swipe fixed inset-y-24 right-0 z-30 w-3 xl:hidden" />
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-foreground/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-foreground/40 xl:hidden"
           onClick={() => setOpen(false)}
         />
       )}
 
       <div className="min-w-0 xl:pr-72">
-        <header className="sticky top-0 z-30 flex min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background/80 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] sm:px-4 shadow-[var(--shadow-soft)] backdrop-blur-xl xl:px-8">
+        <header data-menu-swipe className="sticky top-0 z-30 flex min-w-0 items-center gap-2 sm:gap-3 border-b border-border bg-background/80 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] sm:px-4 shadow-[var(--shadow-soft)] backdrop-blur-sm xl:px-8">
           <button
             type="button"
-            className="grid size-10 shrink-0 place-items-center lg:hidden"
+            className="grid size-10 shrink-0 place-items-center xl:hidden"
             aria-label="فتح القائمة"
             aria-expanded={open}
             aria-controls="app-sidebar"
@@ -259,7 +276,7 @@ function AppLayout() {
             <ThemeToggle />
           </div>
         </header>
-        <main key={pathname} className="app-content page-enter mx-auto w-full min-w-0 max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6 xl:py-8 xl:px-10">
+        <main className="app-content mx-auto w-full min-w-0 max-w-[1600px] px-3 py-5 sm:px-5 lg:px-6 xl:py-8 xl:px-10">
           {denied ? <div role="alert" className="card-panel mx-auto max-w-xl p-6 text-center"><p className="font-semibold">هذه الصفحة غير متاحة لصلاحيات حسابك</p><Link to="/" className="mt-4 inline-block text-sm font-semibold text-primary underline">العودة للرئيسية</Link></div> : <Outlet />}
         </main>
       </div>
