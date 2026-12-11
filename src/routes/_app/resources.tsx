@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, Download, FileText, Folder, FolderOpen, Grid2X2, Link2, List, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Download, FileText, Folder, FolderOpen, Grid2X2, Link2, List, Plus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { openMedia, uploadMedia } from "@/lib/upload";
+import { downloadMedia, openMedia, uploadMedia } from "@/lib/upload";
 import { AUDIENCE_LABELS, RESOURCE_CATEGORIES, RESOURCE_FOLDERS } from "@/lib/constants";
 import { EmptyState, PageHeader, StatusPill } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,9 @@ function ResourcesPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [file, setFile] = useState<File | null>(null);
+  const [editing, setEditing] = useState<{id:string;file_url:string|null}|null>(null);
+  const [removeFile,setRemoveFile]=useState(false);
+  const [archiveFor,setArchiveFor]=useState<string|null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [view, setView] = useState<"cards" | "table">("cards");
@@ -82,24 +85,30 @@ function ResourcesPage() {
     [list.data, folder],
   );
 
+  function newItem(){setEditing(null);setForm({...emptyForm,folder:folder??emptyForm.folder});setFile(null);setRemoveFile(false);setOpen(true);}
+  function editItem(r: NonNullable<typeof list.data>[number]){setEditing({id:r.id,file_url:r.file_url});setForm({name:r.name,category:r.category,folder:r.folder??emptyForm.folder,url:r.url??"",audience:r.audience,notes:r.notes??""});setFile(null);setRemoveFile(false);setOpen(true);}
   const create = useMutation({
     mutationFn: async () => {
       if (!form.name.trim()) throw new Error("اسم العنصر مطلوب");
-      const file_url = file ? await uploadMedia(file, "resources") : null;
-      const { error } = await supabase.from("resources").insert({
+      if (!isAdmin) throw new Error("إدارة المكتبة من صلاحيات الإدارة");
+      const url=form.url.trim(); if(url){let parsed:URL;try{parsed=new URL(url)}catch{throw new Error("أدخلي رابطًا كاملًا يبدأ بـ https://")};if(!["https:","http:"].includes(parsed.protocol))throw new Error("الرابط غير صالح");}
+      const file_url = file ? await uploadMedia(file, "resources") : removeFile ? null : editing?.file_url??null;
+      if(!url&&!file_url)throw new Error("أضيفي رابطًا أو ملفًا");
+      const payload = {
         name: form.name,
         category: form.category,
         folder: form.folder,
-        url: form.url || null,
+        url: url || null,
         file_url,
         audience: form.audience,
         notes: form.notes || null,
-        created_by: profile?.id ?? null,
-      });
-      if (error) throw error;
+      };
+      const result=editing?await supabase.from("resources").update(payload).eq("id",editing.id).select("id").single():await supabase.from("resources").insert({...payload,created_by:profile?.id??null}).select("id").single();
+      if(result.error||!result.data)throw new Error(result.error?.message??"تعذر حفظ العنصر");
     },
     onSuccess: () => {
-      toast.success("تمت الإضافة");
+      toast.success(editing?"تم التعديل":"تمت الإضافة");
+      setEditing(null);setRemoveFile(false);
       setOpen(false);
       setForm(emptyForm);
       setFile(null);
@@ -127,7 +136,7 @@ function ResourcesPage() {
         description="المناهج والنماذج والروابط والملفات الإدارية مرتّبة في مجلدات."
         actions={
           isAdmin && (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={newItem}>
               <Plus className="size-4" /> إضافة عنصر
             </Button>
           )
@@ -193,8 +202,10 @@ function ResourcesPage() {
                 <td className="font-medium">{r.name}</td><td>{r.folder ?? "ملفات عامة"}</td><td>{r.category}</td>
                 <td>{AUDIENCE_LABELS[r.audience] ?? r.audience}</td>
                 <td><div className="flex gap-1">
-                  {r.file_url && <Button size="sm" variant="ghost" onClick={() => openMedia(r.file_url!)}><Download className="size-3.5" /> فتح</Button>}
-                  {isAdmin && <Button size="sm" variant="ghost" onClick={() => setArchived.mutate({ id: r.id, archived: !showArchived })}>{showArchived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}{showArchived ? "استعادة" : "أرشفة"}</Button>}
+                  {r.file_url && <Button size="sm" variant="ghost" onClick={() => downloadMedia(r.file_url!,r.name).catch(e=>toast.error(e.message))}><Download className="size-3.5" /> تنزيل</Button>}
+                  {r.url && <a className="text-sm text-primary" href={r.url} target="_blank" rel="noopener noreferrer">فتح الرابط</a>}
+                  {isAdmin && <Button size="sm" variant="ghost" onClick={()=>editItem(r)}><Pencil className="size-3.5"/> تعديل</Button>}
+                  {isAdmin && <Button size="sm" variant="ghost" onClick={() => showArchived?setArchived.mutate({id:r.id,archived:false}):setArchiveFor(r.id)}>{showArchived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}{showArchived ? "استعادة" : "إزالة إلى الأرشيف"}</Button>}
                 </div></td>
               </tr>
             ))}</tbody>
@@ -216,10 +227,12 @@ function ResourcesPage() {
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {r.file_url && (
-                  <Button size="sm" variant="secondary" onClick={() => openMedia(r.file_url!)}>
-                    <Download className="size-3.5" /> فتح الملف
+                  <Button size="sm" variant="secondary" onClick={() => openMedia(r.file_url!).catch(e=>toast.error(e.message))}>
+                    <FileText className="size-3.5" /> فتح الملف
                   </Button>
                 )}
+                {r.file_url && <Button size="sm" variant="outline" onClick={()=>downloadMedia(r.file_url!,r.name).catch(e=>toast.error(e.message))}><Download className="size-3.5"/> تنزيل</Button>}
+                {isAdmin && <Button size="sm" variant="ghost" onClick={()=>editItem(r)}><Pencil className="size-3.5"/> تعديل</Button>}
                 {r.url && (
                   <a
                     href={r.url}
@@ -231,9 +244,9 @@ function ResourcesPage() {
                   </a>
                 )}
                 {isAdmin && (
-                  <Button size="sm" variant="ghost" className="mr-auto" onClick={() => setArchived.mutate({ id: r.id, archived: !showArchived })}>
+                  <Button size="sm" variant="ghost" className="mr-auto" onClick={() => showArchived?setArchived.mutate({id:r.id,archived:false}):setArchiveFor(r.id)}>
                     {showArchived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
-                    {showArchived ? "استعادة" : "أرشفة"}
+                    {showArchived ? "استعادة" : "إزالة إلى الأرشيف"}
                   </Button>
                 )}
               </div>
@@ -244,10 +257,11 @@ function ResourcesPage() {
         <EmptyState title="لا توجد عناصر" description="أضيفي المناهج والنماذج والملفات هنا." />
       )}
 
+      <Dialog open={!!archiveFor} onOpenChange={v=>!v&&setArchiveFor(null)}><DialogContent><DialogHeader><DialogTitle>إزالة العنصر إلى الأرشيف؟</DialogTitle></DialogHeader><p className="text-sm">سيختفي من المكتبة النشطة ويمكن استعادته لاحقًا.</p><DialogFooter><Button variant="outline" onClick={()=>setArchiveFor(null)}>إلغاء</Button><Button disabled={setArchived.isPending} onClick={()=>{if(archiveFor)setArchived.mutate({id:archiveFor,archived:true},{onSuccess:()=>setArchiveFor(null)});}}>تأكيد الإزالة</Button></DialogFooter></DialogContent></Dialog>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>عنصر جديد</DialogTitle>
+            <DialogTitle>{editing?"تعديل العنصر":"إضافة رابط أو ملف"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -290,12 +304,14 @@ function ResourcesPage() {
               </div>
               <div className="space-y-2">
                 <Label>رابط خارجي (اختياري)</Label>
-                <Input dir="ltr" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
+                <Input type="url" inputMode="url" placeholder="https://..." dir="ltr" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
               </div>
             </div>
             <div className="space-y-2">
               <Label>رفع ملف من الجهاز</Label>
               <Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              {editing?.file_url&&!removeFile&&<Button variant="outline" size="sm" onClick={()=>setRemoveFile(true)}>إزالة الملف الحالي</Button>}
+              <p className="text-xs leading-6 text-muted-foreground">للملصقات: ارفعي صور WebP أو ملف ZIP، أو ضعي رابط حزمة الملصقات. يمكن للمعلمة تنزيلها، ثم استيرادها إلى واتساب عبر تطبيق ملصقات متوافق؛ التنزيل وحده لا يثبتها في واتساب.</p>
             </div>
             <div className="space-y-2">
               <Label>ملاحظات</Label>
