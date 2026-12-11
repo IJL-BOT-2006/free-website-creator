@@ -285,6 +285,7 @@ export type Database = {
           level: number
           owner_id: string
           question_count: number
+          recipient_name: string | null
           settings_key: string
           token: string
         }
@@ -297,6 +298,7 @@ export type Database = {
           level: number
           owner_id: string
           question_count: number
+          recipient_name?: string | null
           settings_key: string
           token?: string
         }
@@ -308,6 +310,7 @@ export type Database = {
           level?: number
           owner_id?: string
           question_count?: number
+          recipient_name?: string | null
           settings_key?: string
           token?: string
         }
@@ -1231,6 +1234,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      exam_copy_named_link: { Args: { _level: number; _lessons: string[]; _count: number; _recipient: string }; Returns: Json }
       record_student_event: { Args: { _student_id: string; _event: string; _reason: string }; Returns: undefined }
       can_view_circle: {
         Args: { _circle_id: string; _user_id: string }
