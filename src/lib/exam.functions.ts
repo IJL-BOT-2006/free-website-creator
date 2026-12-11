@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import type { ExamAttempt, ExamLesson, ExamLink } from './exam-core';
+import type { ExamAttempt, ExamAttemptSummary, ExamLesson, ExamLink } from './exam-core';
 import type { Json } from '@/integrations/supabase/types';
 const token = z.string().regex(/^[a-f0-9]{48}$/);
 const capability = z.object({ id: z.string().uuid(), secret: token });
@@ -11,21 +11,22 @@ export const examCatalog = createServerFn({ method: 'POST' }).middleware([requir
   return data as unknown as ExamLesson[];
 });
 export const copyExamLink = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => z.object({ level: z.number().int().min(0).max(5), lessons: z.array(z.string().min(1)).min(1).max(200), count: z.number().int().positive() }).parse(v))
+  .inputValidator((v: unknown) => z.object({ level: z.number().int().min(0).max(5), lessons: z.array(z.string().min(1)).min(1).max(200), count: z.number().int().positive(), recipient: z.string().trim().min(2).max(100).optional() }).parse(v))
   .handler(async ({ data: v, context }) => {
-    const { data, error } = await context.supabase.rpc('exam_copy_link', { _level: v.level, _lessons: v.lessons, _count: v.count });
+    const args={_level:v.level,_lessons:v.lessons,_count:v.count};
+    const { data,error }=v.recipient?await context.supabase.rpc('exam_copy_named_link',{...args,_recipient:v.recipient}):await context.supabase.rpc('exam_copy_link',args);
     if (error) throw new Error(error.message);
     return data as unknown as ExamLink;
   });
 export const examResults = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const [attempts, links, notes] = await Promise.all([
-    context.supabase.from('exam_attempts').select('id,link_id,student_name,snapshot,reading_items,responses,grades,status,pending,score,total,started_at,submitted_at').eq('status', 'submitted').order('submitted_at', { ascending: false }).limit(200),
+    context.supabase.from('exam_attempts').select('id,link_id,student_name,status,pending,score,total,started_at,submitted_at').order('started_at', { ascending: false }).limit(200),
     context.supabase.from('exam_links').select('*').order('created_at', { ascending: false }).limit(200),
     context.supabase.from('exam_notifications').select('*').order('created_at', { ascending: false }).limit(100),
   ]);
   const err = attempts.error || links.error || notes.error;
   if (err) throw new Error(err.message);
-  return { attempts: attempts.data as unknown as ExamAttempt[], links: links.data as ExamLink[], notifications: notes.data ?? [] };
+  return { attempts: attempts.data as unknown as ExamAttemptSummary[], links: links.data as ExamLink[], notifications: notes.data ?? [] };
 });
 export const gradeExamAnswer = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) => z.object({ id: z.string().uuid(), qid: z.string().min(1), score: z.number().min(0).max(100) }).parse(v))
@@ -88,8 +89,10 @@ export const importCuratedExamBank = createServerFn({ method: 'POST' }).middlewa
   }
   const admin = await import('@/integrations/supabase/client.server');
   for (const id of new Set(reading.map(i => i.lesson_id))) {
-    const result = await admin.supabaseAdmin.from('exam_lessons').update({ reading_items: reading.filter(i => i.lesson_id === id) as unknown as NonNullable<Json> }).eq('id', id);
+    const result = await admin.supabaseAdmin.from('exam_lessons').update({ reading_items: reading.filter(i => i.lesson_id === id) as unknown as NonNullable<Json> }).eq('id', id).filter('reading_items','eq','[]');
     if (result.error) throw new Error(result.error.message);
   }
   return { questions: questions.length, reading: reading.length };
 });
+
+export const examAttemptDetails = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>z.object({id:z.string().uuid()}).parse(v)).handler(async({data,context})=>{const r=await context.supabase.from('exam_attempts').select('id,link_id,student_name,snapshot,reading_items,responses,grades,status,pending,score,total,started_at,submitted_at').eq('id',data.id).eq('status','submitted').single();if(r.error||!r.data)throw new Error('النتيجة غير متاحة');return r.data as unknown as ExamAttempt;});
