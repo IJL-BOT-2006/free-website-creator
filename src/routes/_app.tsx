@@ -95,7 +95,7 @@ function AppLayout() {
   const [indicator, setIndicator] = useState({ top: 0, height: 0 });
   useLayoutEffect(() => {
     const nav = navRef.current; if (!nav) return;
-    const update = () => { const link = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-path]")).find(el => el.dataset.navPath === (target ?? pathname)); if (link) setIndicator({top:link.offsetTop,height:link.offsetHeight}); };
+    const update = () => { const link = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-path]")).find(el => el.dataset["navPath"] === (target ?? pathname)); if (link) setIndicator({top:link.offsetTop,height:link.offsetHeight}); };
     update(); const resize = new ResizeObserver(update); resize.observe(nav); return () => resize.disconnect();
   }, [target, pathname, role, open]);
 
