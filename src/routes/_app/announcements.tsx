@@ -174,13 +174,13 @@ function AnnouncementsPage() {
       </div>
 
       {rows.length ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="mx-auto max-w-4xl space-y-4">
           {rows.map((a) => (
             <article
               key={a.id}
               className={cn(
-                "card-panel overflow-hidden text-right transition-shadow hover:shadow-md",
-                a.pinned && "ring-1 ring-primary/40",
+                "overflow-hidden rounded-xl border bg-card text-right",
+                a.pinned && "border-s-4 border-s-primary",
               )}
             >
               {a.cover_url && <CoverImage path={a.cover_url} />}
