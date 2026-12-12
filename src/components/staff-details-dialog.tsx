@@ -49,16 +49,17 @@ export function StaffDetailsDialog({
     queryKey: ["staff-detail", userId],
     enabled: open && !!userId,
     queryFn: async () => {
-      const [p, r, l] = await Promise.all([
+      const [p, r, l, s] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", userId!).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", userId!).limit(1).maybeSingle(),
         supabase.from("circle_teachers").select("circle_id").eq("teacher_id", userId!),
+        supabase.from("circle_supervisors").select("circle_id").eq("supervisor_id", userId!),
       ]);
-      if (p.error) throw p.error;
+      if (p.error || r.error || l.error || s.error) throw p.error || r.error || l.error || s.error;
       return {
         profile: p.data,
         role: (r.data?.role ?? null) as AppRole | null,
-        circleIds: (l.data ?? []).map((x) => x.circle_id),
+        circleIds: [...new Set([...(l.data ?? []),...(s.data ?? [])].map(x=>x.circle_id))],
       };
     },
   });
@@ -66,7 +67,7 @@ export function StaffDetailsDialog({
   const p = detail.data?.profile;
   const nameById = new Map((circles.data ?? []).map((c) => [c.id, c.name]));
   const circleNames = (detail.data?.circleIds ?? []).map((id) => nameById.get(id) ?? "—").join("، ");
-  const canEdit=isAdmin&&(isManager||!["manager","deputy"].includes(detail.data?.role??""));
+  const canEdit=isAdmin&&!!detail.data?.role&&(isManager||!["manager","deputy"].includes(detail.data.role));
   const age = ageOf(p?.birth_date ?? null);
   const country = (c: string | null | undefined) => (c ? `${flagOf(c)} ${c}` : null);
 
