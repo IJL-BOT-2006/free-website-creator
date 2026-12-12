@@ -207,10 +207,11 @@ function TasksPage() {
 
   const create = useMutation({
     mutationFn: async () => {
+      if(!isAdmin||!profile)throw new Error("إضافة المهام متاحة للإدارة");
       if (!form.title.trim() || !form.assignee_id) throw new Error("العنوان والمكلّفة مطلوبان");
       const attachment_url = file ? await uploadMedia(file, "tasks") : null;
       const { error } = await supabase.from("tasks").insert({
-        title: form.title,
+        title: form.title.trim(),
         description: form.description || null,
         assignee_id: form.assignee_id,
         coordinator_id: form.coordinator_id || null,
@@ -268,10 +269,10 @@ function TasksPage() {
         <Select value={filterAssignee} onValueChange={setFilterAssignee}><SelectTrigger className="min-w-0 flex-1 sm:max-w-48"><SelectValue placeholder="المكلّفة"/></SelectTrigger><SelectContent><SelectItem value="all">كل الكادر</SelectItem>{(staff.data??[]).map(s=><SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}</SelectContent></Select>
         <Select value={filterPriority} onValueChange={setFilterPriority}><SelectTrigger className="min-w-0 flex-1 sm:max-w-44"><SelectValue placeholder="الأولوية"/></SelectTrigger><SelectContent><SelectItem value="all">كل الأولويات</SelectItem>{Object.entries(PRIORITY_LABELS).map(([k,v])=><SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select>
         <Button variant="outline" aria-expanded={calendarOpen} onClick={()=>setCalendarOpen(v=>!v)}><CalendarDays className="size-4"/> التقويم</Button>
-        {(statusFilter!=="all"||selectedDay)&&<Button size="sm" variant="ghost" onClick={()=>{setStatusFilter("all");setSelectedDay("");}}>مسح التصفية</Button>}
+        {(statusFilter!=="all"||selectedDay||filterAssignee!=="all"||filterPriority!=="all")&&<Button size="sm" variant="ghost" onClick={()=>{setStatusFilter("all");setSelectedDay("");setFilterAssignee("all");setFilterPriority("all");}}>مسح التصفية</Button>}
       </div>
       {calendarOpen&&<MonthCalendar month={month} onMonthChange={setMonth} selected={selectedDay} onSelect={d=>setSelectedDay(d===selectedDay?"":d)} tasks={(tasks.data??[]).map(t=>({due:t.due_date,status:t.status,title:t.title}))}/>}
-      {rows.length ? (
+      {tasks.isPending ? <p role="status" className="p-4 text-sm text-muted-foreground">جارٍ تحميل المهام…</p> : tasks.isError ? <div role="alert" className="rounded-lg border p-4"><p className="text-sm text-destructive">تعذر تحميل المهام</p><Button variant="outline" className="mt-2" onClick={()=>void tasks.refetch()}>إعادة المحاولة</Button></div> : rows.length ? (
         <div className={cn("grid gap-4",statusFilter==="all"?"xl:grid-cols-3":"") }>
           {COLUMNS.filter(col=>statusFilter==="all"||statusFilter===col.key).map((col) => {
             const items = rows.filter((t) => t.status === col.key);
@@ -286,6 +287,7 @@ function TasksPage() {
                   </span>
                 </header>
                 <div className="space-y-3">
+                  {!items.length&&<p className="p-3 text-center text-xs text-muted-foreground">لا توجد مهام بهذه الحالة</p>}
                   {items.map((t) => {
                     const subs = parseSubtasks(t.subtasks);
                     const doneCount = subs.filter((s) => s.done).length;
