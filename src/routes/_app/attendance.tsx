@@ -28,7 +28,7 @@ import {
 } from "@/lib/queries";
 import { RateBadge } from "@/components/mini-charts";
 import { ATTENDANCE_LABELS } from "@/lib/constants";
-import { ChartCard, EmptyState, PageHeader, StatCard } from "@/components/page-parts";
+import { ChartCard, EmptyState, PageHeader } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -240,22 +240,11 @@ function AttendancePage() {
         }
       />
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="نسبة الحضور (الشهر المحدد)"
-          value={totalAll ? `${Math.round((totals.present / totalAll) * 100)}%` : "—"}
-          tone="success"
-        />
-        <StatCard label="حضور مسجّل" value={totals.present} />
-        <StatCard label="غياب بعذر" value={totals.excused} tone="warning" />
-        <StatCard label="غياب بدون عذر" value={totals.unexcused} tone="danger" />
-      </div>
-
-      <div className="card-panel mb-4 flex flex-wrap items-end gap-4 p-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border bg-card p-3 lg:grid-cols-4">
         <div className="space-y-2">
           <Label>الحلقة</Label>
           <Select value={circleId} onValueChange={setCircleId}>
-            <SelectTrigger className="w-56">
+            <SelectTrigger className="w-full min-w-0">
               <SelectValue placeholder="اختاري الحلقة" />
             </SelectTrigger>
             <SelectContent>
@@ -273,7 +262,7 @@ function AttendancePage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-44"
+            className="w-full min-w-0"
           />
         </div>
         <div className="space-y-2">
@@ -282,13 +271,13 @@ function AttendancePage() {
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value || todayISO().slice(0, 7))}
-            className="w-44"
+            className="w-full min-w-0"
           />
         </div>
         <div className="space-y-2">
           <Label>تصفية الحالة</Label>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-full min-w-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -303,6 +292,7 @@ function AttendancePage() {
         </div>
       </div>
 
+      <div className="mb-4 rounded-xl border bg-card p-4"><div className="flex items-baseline justify-between gap-2"><h2 className="text-sm font-semibold">ملخص الشهر</h2><strong className="text-xl tabular-nums text-primary">{totalAll?Math.round(totals.present/totalAll*100)+"%":"—"}</strong></div><div className="my-3 flex h-2 overflow-hidden rounded-full bg-muted">{totalAll>0&&<><span className="bg-success" style={{width:totals.present/totalAll*100+"%"}}/><span className="bg-warning" style={{width:totals.excused/totalAll*100+"%"}}/><span className="bg-destructive" style={{width:totals.unexcused/totalAll*100+"%"}}/></>}</div><div className="grid grid-cols-3 gap-2 text-xs"><span>حضور <b className="text-success">{totals.present}</b></span><span>بعذر <b className="text-warning">{totals.excused}</b></span><span>بدون عذر <b className="text-destructive">{totals.unexcused}</b></span></div></div>
       {!canRecord && (
         <p className="mb-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
           يمكنك الاطلاع فقط — التسجيل متاح لمعلمات هذه الحلقة والمشرفات والإدارة.
