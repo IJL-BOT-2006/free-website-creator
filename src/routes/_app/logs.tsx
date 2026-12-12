@@ -35,7 +35,7 @@ function LogsPage() {
     <div>
       <PageHeader title="سجل النظام" description="آخر ٢٠٠ عملية مسجّلة في النظام." />
       {logs.data?.length ? (
-        <div className="card-panel divide-y divide-border">
+        <div className="divide-y divide-border rounded-xl border bg-card">
           {logs.data.map((l) => (
             <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <span className="font-medium">{l.action}</span>
