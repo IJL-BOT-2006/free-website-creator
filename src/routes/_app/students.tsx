@@ -18,7 +18,7 @@ import {
 } from "@/lib/constants";
 import { flagOf } from "@/lib/countries";
 import { CountrySelect, PhoneInput } from "@/components/phone-input";
-import { EmptyState, PageHeader, StatCard, StatusPill } from "@/components/page-parts";
+import { EmptyState, PageHeader, StatusPill } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -237,27 +237,11 @@ function StudentsPage() {
         )}
       />
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="إجمالي الطالبات" value={all.length} />
-        <StatCard
-          label="نشطات"
-          value={all.filter((s) => s.status === "active").length}
-          tone="success"
-        />
-        <StatCard
-          label="في التنبيه"
-          value={all.filter((s) => s.warnings_count > 0).length}
-          tone="warning"
-        />
-        <StatCard
-          label="تنبيه ثالث"
-          value={all.filter((s) => s.warnings_count >= 3).length}
-          tone="danger"
-        />
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
+        {[["إجمالي الطالبات",all.length,"text-foreground"],["نشطات",all.filter(s=>s.status==="active").length,"text-success"],["في التنبيه",all.filter(s=>s.warnings_count>0).length,"text-warning"],["تنبيه ثالث",all.filter(s=>s.warnings_count>=3).length,"text-destructive"]].map(([label,value,tone])=><div key={label} className="bg-card px-4 py-3"><span className="block text-xs text-muted-foreground">{label}</span><strong className={`mt-1 block text-2xl tabular-nums ${tone}`}>{value}</strong></div>)}
       </div>
-
-      <div className="card-panel mb-4 flex flex-wrap items-center gap-3 p-4">
-        <div className="relative min-w-52 flex-1">
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+        <div className="relative w-full min-w-0 sm:flex-1">
           <Search className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
@@ -267,7 +251,7 @@ function StudentsPage() {
           />
         </div>
         <Select value={circleFilter} onValueChange={setCircleFilter}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="min-w-0 flex-1 sm:w-44 sm:flex-none">
             <SelectValue placeholder="الحلقة" />
           </SelectTrigger>
           <SelectContent>
@@ -280,7 +264,7 @@ function StudentsPage() {
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="min-w-0 flex-1 sm:w-40 sm:flex-none">
             <SelectValue placeholder="الحالة" />
           </SelectTrigger>
           <SelectContent>
@@ -293,7 +277,7 @@ function StudentsPage() {
           </SelectContent>
         </Select>
         <Select value={warnFilter} onValueChange={setWarnFilter}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="min-w-0 flex-1 sm:w-44 sm:flex-none">
             <SelectValue placeholder="مستوى التنبيه" />
           </SelectTrigger>
           <SelectContent>
@@ -306,8 +290,9 @@ function StudentsPage() {
         </Select>
       </div>
 
+      {rows.length>0&&<div className="mb-3 divide-y rounded-xl border bg-card md:hidden">{rows.map(s=><article key={s.id} className="p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><button className="break-words text-right font-semibold text-primary" onClick={()=>setMonthlyId(s.id)}>{s.full_name}</button><p className="text-xs text-muted-foreground">{circleName(s.circle_id)}</p></div><StatusPill label={STUDENT_STATUS_LABELS[s.status]??s.status} tone={s.status==="active"?"success":s.status==="expelled"?"danger":"warning"}/></div><div className="my-2 flex flex-wrap gap-3 text-xs text-muted-foreground"><span>الحضور: {rates.data?.[s.id]?.rate??"—"}{rates.data?.[s.id]?"%":""}</span><span>التنبيهات: {s.warnings_count}</span><span>التعهدات: {s.pledges_count}</span></div><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={()=>setMonthlyId(s.id)}>السجل الدراسي</Button><Button size="sm" variant="ghost" onClick={()=>setHistoryId(s.id)}>السجل</Button><Button size="sm" variant="ghost" onClick={()=>setEventFor({id:s.id,type:"warning"})}>تنبيه</Button><Button size="sm" variant="ghost" onClick={()=>setEventFor({id:s.id,type:"pledge"})}>تعهد</Button>{isAdmin&&<Button size="sm" variant="secondary" onClick={()=>openEdit(s.id)}>تعديل</Button>}</div></article>)}</div>}
       {rows.length ? (
-        <div className="card-panel overflow-x-auto">
+        <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
           <table className="table-elegant">
             <thead className="bg-muted/60 text-xs text-muted-foreground">
               <tr>
