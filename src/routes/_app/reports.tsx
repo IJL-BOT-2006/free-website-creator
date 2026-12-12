@@ -127,7 +127,7 @@ function ReportsPage() {
         }
       />
 
-      <div className="card-panel mb-4 p-4">
+      <div className="mb-4 rounded-lg border bg-card p-3">
         <Select value={filterCircle} onValueChange={setFilterCircle}>
           <SelectTrigger className="w-56"><SelectValue placeholder="الحلقة" /></SelectTrigger>
           <SelectContent>
@@ -140,7 +140,7 @@ function ReportsPage() {
       </div>
 
       {rows.length ? (
-        <div className="card-panel overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="table-elegant">
             <thead className="bg-muted/60 text-xs text-muted-foreground">
               <tr>
