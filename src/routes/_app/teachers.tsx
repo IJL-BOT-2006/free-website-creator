@@ -106,6 +106,8 @@ function TeachersPage() {
       setOpen(false);
       setForm(EMPTY_FORM);
       qc.invalidateQueries({ queryKey: ["staff"] });
+      qc.invalidateQueries({ queryKey: ["login-directory"] });
+      qc.invalidateQueries({ queryKey: ["staff-detail"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -133,7 +135,7 @@ function TeachersPage() {
     mutationFn: async (v: { id: string; status: string }) => {
       const { data, error } = await supabase
         .from("profiles")
-        .update({ status: v.status as "active" })
+        .update({ status: v.status as "active" | "suspended" | "archived" })
         .eq("id", v.id).select("id").maybeSingle();
       if (error || !data) throw new Error(error?.message ?? "تعذر تحديث حالة الحساب");
     },
@@ -160,6 +162,8 @@ function TeachersPage() {
         }
       />
 
+      {staff.isError&&<div role="alert" className="mb-4 rounded-lg border p-3 text-sm text-destructive">تعذر تحميل بيانات الكادر <Button variant="outline" size="sm" onClick={()=>void staff.refetch()}>إعادة المحاولة</Button></div>}
+      {staff.isPending&&<p role="status" className="mb-4 text-sm text-muted-foreground">جارٍ تحميل حسابات الكادر…</p>}
       <div className="mb-4 flex flex-wrap gap-2"><Button variant={archived?"outline":"secondary"} onClick={()=>setArchived(false)}>الحسابات الحالية</Button><Button variant={archived?"secondary":"outline"} onClick={()=>setArchived(true)}>المؤرشفة</Button></div>
       <div className="space-y-3 md:hidden">{visible.map(s=><article key={s.id} className="rounded-xl border bg-card p-4"><div className="flex items-start justify-between gap-2"><div><p className="font-bold">{s.full_name}</p><p className="text-xs text-muted-foreground">{s.role?ROLE_LABELS[s.role]:"—"} · {s.username_display??s.full_name}</p></div><StatusPill label={ACCOUNT_STATUS_LABELS[s.status]??s.status} tone={s.status==="active"?"success":"warning"}/></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={()=>setDetailsId(s.id)}>البيانات {isAdmin?"والتعديل":""}</Button><Button variant="ghost" size="sm" onClick={()=>setMonthlyId(s.id)}>الحضور</Button>{canManage(s)&&<><Button variant="ghost" size="sm" onClick={()=>setResetFor(s.id)}>كلمة المرور</Button><Button variant="secondary" size="sm" onClick={()=>setStatus.mutate({id:s.id,status:s.status==="active"?"suspended":"active"})}>{s.status==="active"?"إيقاف":"تفعيل"}</Button>{s.status!=="archived"&&<Button variant="ghost" size="sm" className="text-destructive" onClick={()=>setArchiveFor({id:s.id,name:s.full_name})}>إزالة الحساب</Button>}</>}</div>{isManager&&canManage(s)&&s.status!=="archived"&&<Select value={s.role??"teacher"} onValueChange={v=>changeRole.mutate({userId:s.id,role:v as AppRole})}><SelectTrigger className="mt-3"><SelectValue/></SelectTrigger><SelectContent>{ROLE_ORDER.map(r=><SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select>}</article>)}</div>
       {visible.length ? (
