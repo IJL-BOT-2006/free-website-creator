@@ -351,11 +351,11 @@ function CirclesPage() {
           </table>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {rows.map((c) => {
             const st = circleStat(c.id);
             return (
-              <div key={c.id} className={cn("card-luxe rise-in p-5", c.archived && "opacity-70")}>
+              <div key={c.id} className={cn("rounded-xl border border-t-4 border-t-primary/50 bg-card p-4", c.archived && "opacity-70")}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="accent-chip flex size-10 items-center justify-center rounded-xl">
