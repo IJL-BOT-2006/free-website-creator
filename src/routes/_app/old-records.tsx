@@ -51,9 +51,9 @@ function OldRecords() {
       ) : years.map(([year, rows]) => (
         <section key={year} className="mb-8">
           <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold"><Archive className="size-5 text-primary" />سجلات {year}<span className="rounded-full bg-accent px-2 py-0.5 text-xs font-normal">{rows.length} طالبة</span></h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="divide-y overflow-hidden rounded-xl border bg-card">
             {rows.map((r) => (
-              <div key={r.id} className="card-elegant grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-4">
+              <div key={r.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3">
                 <FileText className="size-7 text-primary" />
                 <div className="min-w-0"><p className="truncate font-semibold">{r.student_name}</p><p className="text-xs text-muted-foreground">{r.lesson_count} درس · {Math.max(1, Math.round(r.file_size / 1024))} ك.ب</p></div>
                 <Button size="sm" variant="outline" onClick={() => open(r)}>فتح</Button>
