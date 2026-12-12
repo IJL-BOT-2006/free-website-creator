@@ -55,6 +55,7 @@ function ResourcesPage() {
   const [archiveFor,setArchiveFor]=useState<string|null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [search, setSearch] = useState("");
   const [view, setView] = useState<"cards" | "table">("cards");
 
   const list = useQuery({
@@ -81,8 +82,8 @@ function ResourcesPage() {
   }, [list.data]);
 
   const rows = useMemo(
-    () => (list.data ?? []).filter((r) => !folder || (r.folder ?? "ملفات عامة") === folder),
-    [list.data, folder],
+    () => (list.data ?? []).filter((r) => (!folder || (r.folder ?? "ملفات عامة") === folder) && (!search.trim() || [r.name,r.notes,r.category].some(v=>v?.toLowerCase().includes(search.trim().toLowerCase())))),
+    [list.data, folder, search],
   );
 
   function newItem(){setEditing(null);setForm({...emptyForm,folder:folder??emptyForm.folder});setFile(null);setRemoveFile(false);setOpen(true);}
@@ -95,7 +96,7 @@ function ResourcesPage() {
       const file_url = file ? await uploadMedia(file, "resources") : removeFile ? null : editing?.file_url??null;
       if(!url&&!file_url)throw new Error("أضيفي رابطًا أو ملفًا");
       const payload = {
-        name: form.name,
+        name: form.name.trim(),
         category: form.category,
         folder: form.folder,
         url: url || null,
@@ -143,7 +144,8 @@ function ResourcesPage() {
         }
       />
 
-      <div className="mb-4 flex items-center justify-end gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <Input aria-label="البحث في المكتبة" placeholder="البحث في المكتبة" className="min-w-0 flex-1" value={search} onChange={e=>setSearch(e.target.value)}/>
         <Button variant="outline" size="icon" onClick={() => setView(view === "cards" ? "table" : "cards")} title={view === "cards" ? "عرض جدولي" : "عرض بطاقات"}>
           {view === "cards" ? <List className="size-4" /> : <Grid2X2 className="size-4" />}
         </Button>
@@ -155,16 +157,16 @@ function ResourcesPage() {
         )}
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         <button
           type="button"
           onClick={() => setFolder(null)}
           className={cn(
-            "card-panel flex items-center gap-3 p-4 text-right transition-colors",
+            "flex min-w-0 items-center gap-2 rounded-lg border bg-card p-3 text-right transition-colors",
             !folder && "ring-1 ring-primary/50",
           )}
         >
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <FolderOpen className="size-5" />
           </span>
           <span>
@@ -178,11 +180,11 @@ function ResourcesPage() {
             type="button"
             onClick={() => setFolder(name)}
             className={cn(
-              "card-panel flex items-center gap-3 p-4 text-right transition-colors",
+              "flex min-w-0 items-center gap-2 rounded-lg border bg-card p-3 text-right transition-colors",
               folder === name && "ring-1 ring-primary/50",
             )}
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-accent/40 text-primary">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/40 text-primary">
               <Folder className="size-5" />
             </span>
             <span className="min-w-0">
@@ -193,7 +195,7 @@ function ResourcesPage() {
         ))}
       </div>
 
-      {rows.length && view === "table" ? (
+      {list.isPending ? <p role="status" className="py-5 text-sm text-muted-foreground">جارٍ تحميل المكتبة…</p> : list.isError ? <div role="alert" className="rounded-lg border p-4"><p className="text-sm text-destructive">تعذر تحميل المكتبة</p><Button variant="outline" className="mt-2" onClick={()=>void list.refetch()}>إعادة المحاولة</Button></div> : rows.length && view === "table" ? (
         <div className="card-panel overflow-x-auto">
           <table className="table-elegant">
             <thead><tr><th>الاسم</th><th>المجلد</th><th>التصنيف</th><th>الفئة</th><th>الإجراء</th></tr></thead>
@@ -254,7 +256,7 @@ function ResourcesPage() {
           ))}
         </div>
       ) : (
-        <EmptyState title="لا توجد عناصر" description="أضيفي المناهج والنماذج والملفات هنا." />
+        <EmptyState title={search.trim()?"لا توجد نتائج مطابقة":"لا توجد عناصر"} description={search.trim()?"جرّبي عبارة بحث مختلفة.":"أضيفي المناهج والنماذج والملفات هنا."} />
       )}
 
       <Dialog open={!!archiveFor} onOpenChange={v=>!v&&setArchiveFor(null)}><DialogContent><DialogHeader><DialogTitle>إزالة العنصر إلى الأرشيف؟</DialogTitle></DialogHeader><p className="text-sm">سيختفي من المكتبة النشطة ويمكن استعادته لاحقًا.</p><DialogFooter><Button variant="outline" onClick={()=>setArchiveFor(null)}>إلغاء</Button><Button disabled={setArchived.isPending} onClick={()=>{if(archiveFor)setArchived.mutate({id:archiveFor,archived:true},{onSuccess:()=>setArchiveFor(null)});}}>تأكيد الإزالة</Button></DialogFooter></DialogContent></Dialog>
