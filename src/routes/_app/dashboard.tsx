@@ -110,7 +110,7 @@ function DashboardPage() {
         description={message??"رسائل اليوم بانتظار اعتماد النصوص."}
       />
 
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <StatCard label="الطالبات" value={students.length} icon={<GraduationCap className="size-5" />} />
         <StatCard
           label="الحلقات"
@@ -130,7 +130,7 @@ function DashboardPage() {
 
       <div className="grid min-w-0 gap-4 2xl:grid-cols-3">
         <ChartCard
-          className="lg:col-span-2"
+          className="2xl:col-span-2"
           title="نسبة الحضور خلال أسبوعين"
           icon={<TrendingUp className="size-4 text-primary" />}
           badge={
