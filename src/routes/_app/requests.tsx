@@ -16,7 +16,7 @@ import {
   formatDate,
   formatDateTime,
 } from "@/lib/constants";
-import { EmptyState, PageHeader, StatCard, StatusPill } from "@/components/page-parts";
+import { EmptyState, PageHeader, StatusPill } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -190,34 +190,13 @@ function RequestsPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="بانتظار المراجعة" value={counts["pending"] ?? 0} icon={<Inbox className="size-5" />} tone="warning" />
-        <StatCard label="تمت الموافقة" value={counts["approved"] ?? 0} icon={<Check className="size-5" />} tone="success" />
-        <StatCard label="تم الرفض" value={counts["rejected"] ?? 0} icon={<X className="size-5" />} tone="danger" />
+      <div className="mb-4 flex flex-wrap items-center gap-1 border-b" role="group" aria-label="حالة الطلبات">
+        {TABS.map(t=><button key={t.key} type="button" aria-pressed={tab===t.key} onClick={()=>setTab(t.key)} className={cn("flex items-center gap-2 border-b-2 px-3 py-3 text-sm",tab===t.key?"border-primary font-semibold text-primary":"border-transparent text-muted-foreground")}>{t.label}{t.key!=="all"&&<span className="rounded-full bg-muted px-2 py-0.5 text-xs">{counts[t.key]??0}</span>}</button>)}
       </div>
-
-      <div className="mb-6 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm transition-colors",
-              tab === t.key
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-muted text-muted-foreground hover:bg-muted/70",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
       {rows.length ? (
         <div className="space-y-3">
           {rows.map((r) => (
-            <div key={r.id} className="card-panel p-5 transition-shadow hover:shadow-md">
+            <div key={r.id} className="rounded-lg border border-s-4 border-s-primary/40 bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">
