@@ -32,11 +32,11 @@ export function useStaff() {
   return useQuery({
     queryKey: ["staff"],
     queryFn: async (): Promise<StaffRow[]> => {
-      const [{ data: profiles, error }, { data: roles }] = await Promise.all([
+      const [{ data: profiles, error }, { data: roles, error: roleError }] = await Promise.all([
         supabase.from("profiles").select("*").order("full_name"),
         supabase.from("user_roles").select("user_id, role"),
       ]);
-      if (error) throw error;
+      if (error || roleError) throw error || roleError;
       const map = new Map((roles ?? []).map((r) => [r.user_id, r.role as AppRole]));
       return (profiles ?? []).map((p) => ({ ...p, role: map.get(p.id) ?? null }));
     },
