@@ -82,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
   const hadSession = useRef(false);
+  const previousAccount = useRef<string | null>(null);
 
   const signOut = useCallback(async () => {
     clearActivity();
@@ -94,14 +95,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === "SIGNED_IN" && !hadSession.current) markActivity();
       hadSession.current = !!next;
+      const nextId=next?.user.id??null;
+      if(previousAccount.current!==nextId){
+        queryClient.clear();
+        previousAccount.current=nextId;
+      }
       setSession(next);
-      window.setTimeout(() => queryClient.invalidateQueries({ queryKey: ["me"] }), 0);
+      if(event==="SIGNED_IN" || event==="USER_UPDATED") window.setTimeout(() => {void queryClient.invalidateQueries({ queryKey: ["me"] });}, 0);
     });
     const guard = window.setTimeout(() => setLoading(false), 8000);
     supabase.auth
       .getSession()
       .then(({ data }) => {
         hadSession.current = hadSession.current || !!data.session;
+        const nextId=data.session?.user.id??null;
+        if(previousAccount.current!==nextId){queryClient.clear();previousAccount.current=nextId;}
         setSession(data.session);
       })
       .catch(() => undefined)
@@ -121,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["me", userId],
     enabled: !!userId,
     retry: 1,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const [p, r] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", userId!).maybeSingle(),
@@ -130,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (r.error) throw r.error;
       return {
         profile: (p.data as Profile | null) ?? null,
-        role: ((r.data?.[0]?.role as AppRole) ?? null) as AppRole | null,
+        role: (["manager","deputy","supervisor","teacher"] as const).find(role=>r.data?.some(row=>row.role===role)) ?? null,
       };
     },
   });
@@ -174,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId, signOut]);
 
   const value = useMemo<AuthValue>(() => {
-    const role = data?.role ?? null;
+    const role = data?.profile?.status === "active" ? data.role : null;
     return {
       session,
       loading: loading || (!!userId && meLoading),
