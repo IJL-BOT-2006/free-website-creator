@@ -28,6 +28,7 @@ import { Logo } from "@/components/logo";
 import { ROLE_LABELS, type AppRole } from "@/lib/constants";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
+import { menuSwipe } from "@/lib/menu-swipe";
 
 export const Route = createFileRoute("/_app")({
   ssr: false,
@@ -95,9 +96,9 @@ function AppLayout() {
   const [indicator, setIndicator] = useState({ top: 0, height: 0 });
   useLayoutEffect(() => {
     const nav = navRef.current; if (!nav) return;
-    const update = () => { const link = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-path]")).find(el => el.dataset["navPath"] === (target ?? pathname)); if (link) setIndicator({top:link.offsetTop,height:link.offsetHeight}); };
+    const update = () => { const link = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-path]")).find(el => el.dataset["navPath"] === (target ?? pathname)); if (link) setIndicator(old=>old.top===link.offsetTop&&old.height===link.offsetHeight?old:{top:link.offsetTop,height:link.offsetHeight}); };
     update(); const resize = new ResizeObserver(update); resize.observe(nav); return () => resize.disconnect();
-  }, [target, pathname, role, open]);
+  }, [target, pathname, role, open, loading, session?.user.id]);
 
   useEffect(() => {
     if (!loading && !session) navigate({ to: "/", replace: true });
@@ -115,19 +116,15 @@ function AppLayout() {
       const t = e.touches[0];
       if (!t) return;
       startY = t.clientY;
-      if (window.innerWidth >= 1280 || (e.target instanceof Element && e.target.closest("input,textarea,select,[role=dialog],.overflow-x-auto"))) { startX = null; return; }
+      if (e.touches.length!==1 || window.innerWidth >= 1280 || (e.target instanceof Element && e.target.closest("input,textarea,select,[role=dialog],.overflow-x-auto"))) { startX = null; return; }
       fromEdge = window.innerWidth - t.clientX < 56 || (e.target instanceof Element && !!e.target.closest("[data-menu-swipe]"));
       startX = fromEdge || open ? t.clientX : null;
     };
     const onEnd = (e: TouchEvent) => {
       const t = e.changedTouches[0];
       if (startX === null || !t) return;
-      const dx = startX - t.clientX;
-      const vertical = Math.abs(t.clientY - startY);
-      // سحب من الحافة اليمنى إلى اليسار: فتح القائمة
-      if (!open && fromEdge && dx > 48 && vertical < 55) setOpen(true);
-      // سحب من اليسار إلى اليمين والقائمة مفتوحة: إغلاقها
-      if (open && dx < -48 && vertical < 55) setOpen(false);
+      const next=menuSwipe({open,fromEdge,startX,startY,endX:t.clientX,endY:t.clientY});
+      if(next!==null)setOpen(next);
       startX = null;
     };
     window.addEventListener("touchstart", onStart, { passive: true });
