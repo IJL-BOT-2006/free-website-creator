@@ -31,6 +31,10 @@ for(const [name,type,settings] of matrix){
  await page.getByRole("heading",{name:"لوحة المقرأة"}).waitFor();
  const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,main:document.querySelector("main").getBoundingClientRect().width,table:document.querySelector('[data-testid="table-scroll"]').getBoundingClientRect().width,tableScroll:document.querySelector('[data-testid="table-scroll"]').scrollWidth}));
  if(layout.scroll>layout.width+2||layout.main>layout.width+2||layout.table>layout.main+2)throw Error("Horizontal page overflow "+JSON.stringify(layout));
+ const big=page.locator('[data-focus-stat="one"]');const small=page.locator('[data-focus-stat="two"]');
+ const before=await big.boundingBox(),side=await small.boundingBox();if(!before||!side||before.width<=side.width||before.height<=side.height||before.x<=side.x)throw Error("Focus stats RTL layout");
+ await small.click();await page.waitForTimeout(500);
+ const after=await small.boundingBox(),old=await big.boundingBox();if(!after||!old||after.width<=old.width||after.height<=old.height||after.x<=old.x||await small.getAttribute("aria-pressed")!=="true")throw Error("Focus stats selection");
  await page.getByRole("radio").last().click();if(!(await page.getByTestId("answer").innerText()).includes("الإجابة الثانية"))throw Error("Radio answer failed");
  await page.screenshot({path:"visual-results/"+name+".png",fullPage:true,animations:"disabled"});
  await page.getByRole("combobox").click();await page.getByRole("option",{name:"الحلقة الثانية بعنوان طويل"}).click();
