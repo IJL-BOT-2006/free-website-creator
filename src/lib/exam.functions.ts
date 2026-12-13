@@ -6,9 +6,10 @@ import type { Json } from '@/integrations/supabase/types';
 const token = z.string().regex(/^[a-f0-9]{48}$/);
 const capability = z.object({ id: z.string().uuid(), secret: token });
 export const examCatalog = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { data, error } = await context.supabase.rpc('exam_catalog');
-  if (error) throw new Error(error.message);
-  return data as unknown as ExamLesson[];
+  const [catalog, positions] = await Promise.all([context.supabase.rpc('exam_catalog'),context.supabase.from('exam_lessons').select('id,position')]);
+  if (catalog.error || positions.error) throw new Error(catalog.error?.message ?? positions.error?.message ?? 'تعذر تحميل الدروس');
+  const order=new Map((positions.data??[]).map(l=>[l.id,l.position]));
+  return (catalog.data as unknown as ExamLesson[]).map(l=>({...l,position:order.get(l.id)??0})).sort((a,b)=>a.level-b.level||a.position-b.position||a.id.localeCompare(b.id));
 });
 export const copyExamLink = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) => z.object({ level: z.number().int().min(0).max(5), lessons: z.array(z.string().min(1)).min(1).max(200), count: z.number().int().positive(), recipient: z.string().trim().min(2).max(100).optional() }).parse(v))
