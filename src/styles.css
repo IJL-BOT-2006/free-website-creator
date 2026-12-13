@@ -406,3 +406,19 @@
 .nav-liquid-indicator::after { content:""; position:absolute; inset-block:6px; inset-inline-start:0; width:4px; background:var(--color-sidebar-primary); border-radius:99px; }
 .menu-edge-swipe { touch-action:pan-y; }
 @media (prefers-reduced-motion:reduce) { .nav-liquid-indicator { transition:none; } }
+
+/* Interactive statistics: selected card on the right, remaining cards in a vertical sequence. */
+.focus-stats{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(65px,auto));gap:8px;isolation:isolate;}
+.focus-stat{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:4px 8px;padding:10px 12px;text-align:right;border:1px solid var(--color-border);border-radius:12px;background:var(--color-card);transform-origin:top left;box-shadow:0 2px 6px #00000008;}
+.focus-stat-active{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:18px;border-color:color-mix(in oklab,var(--color-primary) 45%,var(--color-border));background:color-mix(in oklab,var(--color-primary) 6%,var(--color-card));}
+.focus-stat-label{font-size:.78rem;color:var(--color-muted-foreground);overflow-wrap:anywhere;line-height:1.45;}
+.focus-stat-value{font-size:1.3rem;line-height:1;font-variant-numeric:tabular-nums;}
+.focus-stat-active .focus-stat-value{font-size:clamp(2rem,7vw,3rem);}
+.focus-stat-active .focus-stat-label{font-size:.95rem;font-weight:600;}
+.focus-stat-icon{display:none;}
+.focus-stat-active .focus-stat-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in oklab,var(--color-primary) 10%,transparent);}
+.focus-stat-hint{font-size:.75rem;color:var(--color-muted-foreground);}
+@media(min-width:768px){.focus-stats{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(64px,auto));gap:10px;}.focus-stat{padding:10px 16px}.focus-stat-active{padding:24px}.focus-stat-label{font-size:.9rem}}
+@media(max-width:359px){.focus-stat{padding:8px;gap:4px}.focus-stat-label{font-size:.7rem}.focus-stat-active{padding:12px}}
+.nav-liquid-indicator{transition:top 460ms cubic-bezier(.22,.75,.22,1),height 460ms cubic-bezier(.22,.75,.22,1),opacity 120ms;}
+@media(prefers-reduced-motion:reduce){.nav-liquid-indicator{transition:none;}}
