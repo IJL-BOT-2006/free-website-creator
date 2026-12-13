@@ -105,8 +105,12 @@ function AppLayout() {
   }, [loading, session, navigate]);
 
   useEffect(() => {
-    setOpen(false); setTarget(null);
-  }, [pathname]);
+    if (!target || target !== pathname) return;
+    // Keep the drawer visible until the traveling highlight is finished.
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer=window.setTimeout(()=>{setOpen(false);setTarget(null);},reduced?0:540);
+    return ()=>window.clearTimeout(timer);
+  }, [pathname,target]);
 
   useEffect(() => {
     let startX: number | null = null;
@@ -199,7 +203,7 @@ function AppLayout() {
                 to={item.to}
                 data-nav-path={item.to}
                 aria-current={active ? "page" : undefined}
-                onClick={() => {setTarget(item.to); if(item.to===pathname) setOpen(false);}}
+                onClick={(e) => {if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;setTarget(item.to);}}
                 preload="intent"
                 className={cn(
                   "group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm transition-all duration-200",
