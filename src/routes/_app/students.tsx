@@ -18,6 +18,7 @@ import {
 } from "@/lib/constants";
 import { flagOf } from "@/lib/countries";
 import { CountrySelect, PhoneInput } from "@/components/phone-input";
+import { FocusStats } from "@/components/focus-stats";
 import { EmptyState, PageHeader, StatusPill } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -237,9 +238,12 @@ function StudentsPage() {
         )}
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
-        {[["إجمالي الطالبات",all.length,"text-foreground"],["نشطات",all.filter(s=>s.status==="active").length,"text-success"],["في التنبيه",all.filter(s=>s.warnings_count>0).length,"text-warning"],["تنبيه ثالث",all.filter(s=>s.warnings_count>=3).length,"text-destructive"]].map(([label,value,tone])=><div key={label} className="bg-card px-4 py-3"><span className="block text-xs text-muted-foreground">{label}</span><strong className={`mt-1 block text-2xl tabular-nums ${tone}`}>{value}</strong></div>)}
-      </div>
+      <div className="mb-4"><FocusStats items={[
+        {id:"total",label:"إجمالي الطالبات",value:all.length,tone:"text-foreground"},
+        {id:"active",label:"نشطات",value:all.filter(s=>s.status==="active").length,tone:"text-success"},
+        {id:"warned",label:"في التنبيه",value:all.filter(s=>s.warnings_count>0).length,tone:"text-warning"},
+        {id:"third",label:"تنبيه ثالث",value:all.filter(s=>s.warnings_count>=3).length,tone:"text-destructive"}
+      ]}/></div>
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
         <div className="relative w-full min-w-0 sm:flex-1">
           <Search className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
