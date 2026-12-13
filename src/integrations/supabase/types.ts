@@ -1234,6 +1234,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      decide_admin_request: { Args: { _id: string; _approve: boolean; _notes: string }; Returns: undefined }
       exam_copy_named_link: { Args: { _level: number; _lessons: string[]; _count: number; _recipient: string }; Returns: Json }
       record_student_event: { Args: { _student_id: string; _event: string; _reason: string }; Returns: undefined }
       can_view_circle: {
