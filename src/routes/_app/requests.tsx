@@ -110,7 +110,10 @@ function RequestsPage() {
 
   const create = useMutation({
     mutationFn: async () => {
+      if (!profile) throw new Error("أعيدي تسجيل الدخول");
       if (!form.reason.trim()) throw new Error("اكتبي سبب الطلب");
+      if(form.request_type==="expel_student"&&!form.student_id)throw new Error("اختاري الطالبة");
+      if(form.request_type==="transfer_teacher"&&(!form.teacher_id||!form.target_circle_id))throw new Error("اختاري المعلمة والحلقة الجديدة");
       const attachment_url = file ? await uploadMedia(file, "requests") : null;
       const { error } = await supabase.from("requests").insert({
         request_type: form.request_type,
@@ -121,7 +124,7 @@ function RequestsPage() {
         follow_up_date: form.follow_up_date || null,
         priority: form.priority,
         attachment_url,
-        reason: form.reason,
+        reason: form.reason.trim(),
         created_by: profile!.id,
       });
       if (error) throw error;
@@ -138,35 +141,9 @@ function RequestsPage() {
 
   const decideMut = useMutation({
     mutationFn: async () => {
-      const req = requests.data?.find((r) => r.id === decide!.id);
-      if (!req || req.status !== "pending") throw new Error("الطلب غير متاح أو سبق اتخاذ قرار بشأنه");
-      const { data: updated, error } = await supabase
-        .from("requests")
-        .update({
-          status: decide!.approve ? "approved" : "rejected",
-          decision_notes: decisionNotes || null,
-          decided_at: new Date().toISOString(),
-          decided_by: profile?.id ?? null,
-        })
-        .eq("id", decide!.id).eq("status", "pending").select("id").maybeSingle();
-      if (error || !updated) throw new Error(error?.message ?? "تعذر حفظ القرار");
-      if (decide!.approve) {
-        try {
-          if (req.request_type === "expel_student" && req.student_id) {
-            const result = await supabase.from("students").update({ status: "expelled" }).eq("id", req.student_id).select("id").maybeSingle();
-            if (result.error || !result.data) throw new Error("تعذر تحديث حالة الطالبة");
-          }
-          if (req.request_type === "transfer_teacher" && req.teacher_id && req.target_circle_id) {
-            const result = await supabase.from("circle_teachers").upsert({ circle_id: req.target_circle_id, teacher_id: req.teacher_id }, { onConflict: "circle_id,teacher_id", ignoreDuplicates: true });
-            if (result.error) throw result.error;
-          }
-        } catch {
-          setDecide(null); setDecisionNotes("");
-          void qc.invalidateQueries({ queryKey: ["requests"] });
-          void qc.invalidateQueries({ queryKey: ["students"] });
-          throw new Error("حُفظ قرار الطلب لكن تعذر تنفيذ الإجراء المرتبط؛ راجعيه قبل إعادة التنفيذ");
-        }
-      }
+      if (!isAdmin || !profile || !decide) throw new Error("لا تملكين صلاحية اتخاذ القرار");
+      const {error}=await supabase.rpc("decide_admin_request",{_id:decide.id,_approve:decide.approve,_notes:decisionNotes});
+      if(error)throw new Error(error.code==="PGRST202"?"يلزم تطبيق تحديث قاعدة البيانات قبل اتخاذ القرار":error.message);
     },
     onSuccess: () => {
       toast.success("تم تنفيذ القرار");
@@ -174,6 +151,9 @@ function RequestsPage() {
       setDecisionNotes("");
       qc.invalidateQueries({ queryKey: ["requests"] });
       qc.invalidateQueries({ queryKey: ["students"] });
+      qc.invalidateQueries({ queryKey: ["circles"] });
+      qc.invalidateQueries({ queryKey: ["staff-detail"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-full"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -193,7 +173,7 @@ function RequestsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-1 border-b" role="group" aria-label="حالة الطلبات">
         {TABS.map(t=><button key={t.key} type="button" aria-pressed={tab===t.key} onClick={()=>setTab(t.key)} className={cn("flex items-center gap-2 border-b-2 px-3 py-3 text-sm",tab===t.key?"border-primary font-semibold text-primary":"border-transparent text-muted-foreground")}>{t.label}{t.key!=="all"&&<span className="rounded-full bg-muted px-2 py-0.5 text-xs">{counts[t.key]??0}</span>}</button>)}
       </div>
-      {rows.length ? (
+      {requests.isPending ? <p role="status" className="p-4 text-sm text-muted-foreground">جارٍ تحميل الطلبات…</p> : requests.isError ? <div role="alert" className="rounded-lg border p-4"><p className="text-sm text-destructive">تعذر تحميل الطلبات</p><Button variant="outline" className="mt-2" onClick={()=>void requests.refetch()}>إعادة المحاولة</Button></div> : rows.length ? (
         <div className="space-y-3">
           {rows.map((r) => (
             <div key={r.id} className="rounded-lg border border-s-4 border-s-primary/40 bg-card p-4">
