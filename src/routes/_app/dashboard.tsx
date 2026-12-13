@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { dailyMessage, localMessageDay } from "@/lib/daily-messages";
 import { ROLE_LABELS, STUDENT_STATUS_LABELS } from "@/lib/constants";
+import { FocusStats } from "@/components/focus-stats";
 import { ChartCard, PageHeader, StatCard } from "@/components/page-parts";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -110,23 +111,12 @@ function DashboardPage() {
         description={message??"رسائل اليوم بانتظار اعتماد النصوص."}
       />
 
-      <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <StatCard label="الطالبات" value={students.length} icon={<GraduationCap className="size-5" />} />
-        <StatCard
-          label="الحلقات"
-          value={(data?.circles ?? []).length}
-          hint={`${(data?.circles ?? []).filter((c) => c.status === "active").length} حلقة نشطة`}
-          icon={<BookOpenText className="size-5" />}
-          tone="success"
-        />
-        <StatCard label="الكادر" value={data?.staffCount ?? 0} icon={<Users className="size-5" />} tone="warning" />
-        <StatCard
-          label="طلبات بانتظار المراجعة"
-          value={pendingRequests}
-          icon={<Inbox className="size-5" />}
-          tone="danger"
-        />
-      </div>
+      <FocusStats items={[
+        {id:"students",label:"الطالبات",value:students.length,icon:<GraduationCap className="size-5"/>,tone:"text-primary"},
+        {id:"circles",label:"الحلقات",value:(data?.circles??[]).length,hint:`${(data?.circles??[]).filter(c=>c.status==="active").length} حلقة نشطة`,icon:<BookOpenText className="size-5"/>,tone:"text-success"},
+        {id:"staff",label:"الكادر",value:data?.staffCount??0,icon:<Users className="size-5"/>,tone:"text-warning"},
+        {id:"requests",label:"طلبات بانتظار المراجعة",value:pendingRequests,icon:<Inbox className="size-5"/>,tone:"text-destructive"}
+      ]}/>
 
       <div className="grid min-w-0 gap-4 2xl:grid-cols-3">
         <ChartCard
