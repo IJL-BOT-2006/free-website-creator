@@ -145,7 +145,12 @@ function MonthTable({ month, title, rows, studentId, circleId, attendance, atten
   const [draft, setDraft] = useState<Draft[]>([]);
   const pct = progressPercent(rows);
   const start = () => { setDraft(rows.map((r) => ({ ...r }))); setEdit(true); setOpen(true); };
-  const set = (i: number, k: keyof Draft, v: string) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, [k]: String(k).endsWith("score") ? (v === "" ? null : Number(v)) : v || null, ...(k === "lesson_date" ? { _attendance: undefined } : {}) } : r)));
+  const set = (i: number, k: keyof Draft, v: string) => setDraft((d) => d.map((r, j) => {
+    if (j !== i) return r;
+    const next = { ...r, [k]: String(k).endsWith("score") ? (v === "" ? null : Number(v)) : v || null };
+    if (k === "lesson_date") delete next._attendance;
+    return next;
+  }));
 
   const save = useMutation({
     mutationFn: async () => {
