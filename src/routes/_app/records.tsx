@@ -6,8 +6,9 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useCircles, useStudents } from "@/lib/queries";
-import { formatDate } from "@/lib/constants";
-import { dayName, groupByMonth, monthKey, progressPercent, validateLesson, type LessonRow } from "@/lib/student-record";
+import { ATTENDANCE_LABELS, formatDate } from "@/lib/constants";
+import { useAuth } from "@/lib/auth";
+import { dayName, groupByMonth, monthKey, progressPercent, validateLesson, attendanceForDate, recordAttendanceChanges, ATTENDANCE_STATES, STUDENT_ATTENDANCE_CONFLICT, type RecordAttendanceStatus, type RecordAttendance, type LessonRow } from "@/lib/student-record";
 import { EmptyState, PageHeader } from "@/components/page-parts";
 import { StudentProgress } from "@/components/student-progress";
 import { Button } from "@/components/ui/button";
@@ -88,6 +89,16 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
       return data as LessonRow[];
     },
   });
+  const attendance = useQuery({
+    queryKey: ["record-attendance", student.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("student_attendance")
+        .select("session_date, circle_id, status").eq("student_id", student.id);
+      if (error) throw error;
+      return data as RecordAttendance[];
+    },
+  });
+  const attendanceProps = { attendance: attendance.data ?? [], attendanceReady: attendance.isSuccess && !attendance.isError, circleId: student.circle_id };
   const months = groupByMonth(rows);
   const current = monthKey(new Date().toISOString().slice(0, 10));
   const prevKey = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(d.toISOString().slice(0, 10)); })();
@@ -112,36 +123,57 @@ function StudentRecord({ student, circleName, onBack }: { student: Student; circ
 
       {error && <div role="alert" className="flex items-center gap-3 border border-destructive/30 p-4 text-sm text-destructive"><span>تعذر تحميل السجل؛ لا تعدّلي البيانات قبل إعادة المحاولة.</span><Button variant="outline" onClick={() => void refetch()}>إعادة المحاولة</Button></div>}
 
-      {isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الدروس…</p> : !error && <MonthTable month={current} title={`${monthLabel(current)} — الشهر الحالي`} rows={months.get(current) ?? []} studentId={student.id} onSaved={() => qc.invalidateQueries({ queryKey: key })} open />}
-      {older.map((k) => <MonthTable key={k} month={k} title={monthLabel(k)} rows={months.get(k) ?? []} studentId={student.id} onSaved={() => qc.invalidateQueries({ queryKey: key })} />)}
+      {attendance.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل الحضور، يمكنك <button className="underline" onClick={() => void attendance.refetch()}>إعادة المحاولة</button>.</p>}
+      {isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">جارٍ تحميل الدروس…</p> : !error && <MonthTable month={current} title={`${monthLabel(current)} — الشهر الحالي`} rows={months.get(current) ?? []} studentId={student.id} {...attendanceProps} onSaved={() => qc.invalidateQueries({ queryKey: key })} open />}
+      {older.map((k) => <MonthTable key={k} month={k} title={monthLabel(k)} rows={months.get(k) ?? []} studentId={student.id} {...attendanceProps} onSaved={() => qc.invalidateQueries({ queryKey: key })} />)}
       {!isLoading && older.length === 0 && <p className="text-center text-xs text-muted-foreground">تُحفظ السنوات المنتهية تلقائيًا في «السجلات القديمة».</p>}
     </div>
   );
 }
 
-type Draft = Omit<LessonRow, "id" | "student_id"> & { id?: string; _del?: boolean };
+type Draft = Omit<LessonRow, "id" | "student_id"> & { id?: string; _del?: boolean; _attendance?: RecordAttendanceStatus };
 type AreaKey = "recitation" | "revision" | "homework" | "tajweed";
 const FIELDS: [AreaKey, string][] = [["recitation", "التسميع"], ["revision", "المراجعة"], ["homework", "الواجب"], ["tajweed", "التجويد"]];
 const scoreKey = (k: AreaKey) => `${k}_score` as const;
 const emptyDraft = (month: string): Draft => ({ lesson_date: month === monthKey(new Date().toISOString().slice(0, 10)) ? new Date().toISOString().slice(0, 10) : `${month}-01`, recitation: null, revision: null, homework: null, tajweed: null, note: null, score: null, recitation_score: null, revision_score: null, homework_score: null, tajweed_score: null });
 
-function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = false }: { month: string; title: string; rows: LessonRow[]; studentId: string; onSaved: () => void; open?: boolean }) {
+function MonthTable({ month, title, rows, studentId, circleId, attendance, attendanceReady, onSaved, open: initOpen = false }: { month: string; title: string; rows: LessonRow[]; studentId: string; circleId: string | null; attendance: RecordAttendance[]; attendanceReady: boolean; onSaved: () => void; open?: boolean }) {
+  const { profile } = useAuth();
+  const qc = useQueryClient();
   const [open, setOpen] = useState(initOpen);
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState<Draft[]>([]);
   const pct = progressPercent(rows);
   const start = () => { setDraft(rows.map((r) => ({ ...r }))); setEdit(true); setOpen(true); };
-  const set = (i: number, k: keyof Draft, v: string) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, [k]: String(k).endsWith("score") ? (v === "" ? null : Number(v)) : v || null } : r)));
+  const set = (i: number, k: keyof Draft, v: string) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, [k]: String(k).endsWith("score") ? (v === "" ? null : Number(v)) : v || null, ...(k === "lesson_date" ? { _attendance: undefined } : {}) } : r)));
 
   const save = useMutation({
     mutationFn: async () => {
       for (const r of draft.filter((r) => !r._del)) validateLesson({ ...r, id: r.id ?? "", student_id: studentId }, month);
+      const changes = recordAttendanceChanges(draft, attendance, circleId);
+      if (changes.length) {
+        if (!attendanceReady || !circleId || !profile?.id) throw new Error("تعذر التحقق من التحضير أو الحلقة");
+        const { error } = await supabase.from("student_attendance").upsert(
+          changes.map(change => ({ ...change, circle_id: circleId, student_id: studentId, recorded_by: profile.id })),
+          { onConflict: STUDENT_ATTENDANCE_CONFLICT },
+        );
+        if (error) throw new Error("تعذر حفظ الحضور: " + error.message);
+        void qc.invalidateQueries({ queryKey: ["record-attendance", studentId] });
+        void qc.invalidateQueries({ queryKey: ["attendance"] });
+        void qc.invalidateQueries({ queryKey: ["attendance-history"] });
+        void qc.invalidateQueries({ queryKey: ["student-attendance-rates"] });
+      }
+      try {
       const dels = draft.flatMap((r) => r._del && r.id ? [r.id] : []);
       if (dels.length) { const { error } = await supabase.from("student_lessons").delete().in("id", dels); if (error) throw error; }
-      const keep = draft.filter((r) => !r._del).map(({ _del, ...r }) => ({ ...r, student_id: studentId }));
+      const keep = draft.filter((r) => !r._del).map(({ _del, _attendance, ...r }) => ({ ...r, student_id: studentId }));
       const upd = keep.filter((r) => r.id), ins = keep.filter((r) => !r.id).map(({ id, ...r }) => r);
       if (upd.length) { const { error } = await supabase.from("student_lessons").upsert(upd); if (error) throw error; }
       if (ins.length) { const { error } = await supabase.from("student_lessons").insert(ins); if (error) throw error; }
+      } catch (error) {
+        if (changes.length) throw new Error("حُفظ التحضير، لكن تعذر حفظ سجل الدروس؛ أعيدي المحاولة.");
+        throw error;
+      }
     },
     onSuccess: () => { toast.success("حُفظ سجل الشهر"); setEdit(false); onSaved(); },
     onError: (e: Error) => toast.error(e.message),
@@ -149,6 +181,25 @@ function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = f
 
   const shown: Draft[] = useMemo(() => (edit ? draft : rows), [edit, draft, rows]);
   const visible = shown.filter((r) => !r._del);
+  const attendanceField = (r: Draft, i: number) => {
+    const info = attendanceForDate(attendance, r.lesson_date, circleId);
+    const value = r._attendance ?? info.status ?? "";
+    if (!attendanceReady) return <span className="text-xs text-muted-foreground">تعذر عرض الحالة أو جارٍ تحميلها</span>;
+    if (edit && info.editable && profile?.id) return (
+      <select aria-label="الحضور والغياب" className="h-9 w-full min-w-[135px] rounded-md border border-input bg-background px-2 text-sm" value={value}
+        disabled={save.isPending} onChange={(e) => {
+          const status = e.target.value as RecordAttendanceStatus;
+          setDraft(d => d.map((row, j) => j === i ? { ...row, _attendance: status } : row));
+        }}>
+        <option value="" disabled>غير مسجّل</option>
+        {ATTENDANCE_STATES.map(status => <option key={status} value={status}>{ATTENDANCE_LABELS[status]}</option>)}
+      </select>
+    );
+    return <span className={value === "present" ? "text-success font-semibold" : value === "excused" ? "text-warning font-semibold" : value === "unexcused" ? "text-destructive font-semibold" : "text-muted-foreground"}>
+      {info.ambiguous ? "أكثر من حلقة" : value ? ATTENDANCE_LABELS[value] : "غير مسجّل"}
+      {!info.editable && info.status && <small className="block text-muted-foreground">حلقة سابقة</small>}
+    </span>;
+  };
 
   return (
     <section className="card-panel overflow-hidden">
@@ -162,11 +213,12 @@ function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = f
       </div>
       {open && <>
         <div className="hidden overflow-x-auto lg:block">
-          <table className="table-elegant w-full min-w-[1080px] text-sm">
-            <thead><tr><th className="w-32">التاريخ</th><th className="w-20">اليوم</th>{FIELDS.map(([, l]) => <th key={l}>{l}</th>)}<th className="w-20">التقييم /١٠</th><th>الملاحظة</th>{edit && <th className="w-10" />}</tr></thead>
+          <table className="table-elegant w-full min-w-[1220px] text-sm">
+            <thead><tr><th className="w-36">الحضور والغياب</th><th className="w-32">التاريخ</th><th className="w-20">اليوم</th>{FIELDS.map(([, l]) => <th key={l}>{l}</th>)}<th className="w-20">التقييم /١٠</th><th>الملاحظة</th>{edit && <th className="w-10" />}</tr></thead>
             <tbody>
-              {visible.length === 0 && <tr><td colSpan={edit ? 9 : 8}><EmptyState title="لا دروس مسجّلة" description="اضغطي «تعديل» ثم «درس جديد»." /></td></tr>}
+              {visible.length === 0 && <tr><td colSpan={edit ? 10 : 9}><EmptyState title="لا دروس مسجّلة" description="اضغطي «تعديل» ثم «درس جديد»." /></td></tr>}
               {shown.map((r, i) => r._del ? null : <tr key={r.id ?? `n${i}`}>
+                <td>{attendanceField(r, i)}</td>
                 <td>{edit ? <Input aria-label="تاريخ الدرس" type="date" value={r.lesson_date} onChange={(e) => set(i, "lesson_date", e.target.value)} className="h-9" /> : formatDate(r.lesson_date)}</td>
                 <td className="text-muted-foreground">{r.lesson_date ? dayName(r.lesson_date) : ""}</td>
                 {FIELDS.map(([k]) => <td key={k}>{edit ? <div className="flex gap-1"><Input aria-label={k} value={(r[k] as string) ?? ""} onChange={(e) => set(i, k, e.target.value)} className="h-9 min-w-0" placeholder="ما أُنجز" /><Input type="number" min={0} max={10} step={0.5} aria-label={`تقييم ${k}`} value={r[scoreKey(k)] ?? ""} onChange={(e) => set(i, scoreKey(k), e.target.value)} className="h-9 w-16 shrink-0" placeholder="/١٠" /></div> : <div className="flex items-center justify-between gap-2"><span>{(r[k] as string) || "—"}</span>{r[scoreKey(k)] != null && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{r[scoreKey(k)]}/١٠</span>}</div>}</td>)}
@@ -181,6 +233,7 @@ function MonthTable({ month, title, rows, studentId, onSaved, open: initOpen = f
         <div className="divide-y divide-border lg:hidden">
           {visible.length === 0 && <div className="p-4"><EmptyState title="لا دروس مسجّلة" description="اضغطي «تعديل» ثم «درس جديد»." /></div>}
           {shown.map((r, i) => r._del ? null : <article key={r.id ?? `m${i}`} className="space-y-4 p-4">
+            <div className="rounded-xl bg-muted/45 p-3"><p className="mb-1 text-xs font-semibold text-muted-foreground">الحضور والغياب</p>{attendanceField(r, i)}</div>
             <div className="flex items-center gap-3">
               <span className="accent-chip flex size-10 shrink-0 items-center justify-center rounded-xl"><CalendarDays className="size-4" /></span>
               <div className="min-w-0 flex-1">{edit ? <Input aria-label="تاريخ الدرس" type="date" value={r.lesson_date} onChange={(e) => set(i, "lesson_date", e.target.value)} /> : <><p className="font-semibold">{formatDate(r.lesson_date)}</p><p className="text-xs text-muted-foreground">{dayName(r.lesson_date)}</p></>}</div>

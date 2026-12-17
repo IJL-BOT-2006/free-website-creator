@@ -28,6 +28,7 @@ import {
 } from "@/lib/queries";
 import { RateBadge } from "@/components/mini-charts";
 import { ATTENDANCE_LABELS } from "@/lib/constants";
+import { STUDENT_ATTENDANCE_CONFLICT } from "@/lib/student-record";
 import { ChartCard, EmptyState, PageHeader } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -196,7 +197,7 @@ function AttendancePage() {
       if (studentRows.length) {
         const { error } = await supabase
           .from("student_attendance")
-          .upsert(studentRows, { onConflict: "student_id,session_date" });
+          .upsert(studentRows, { onConflict: STUDENT_ATTENDANCE_CONFLICT });
         if (error) throw error;
       }
       const editableTeachers =
@@ -221,6 +222,7 @@ function AttendancePage() {
     onSuccess: () => {
       toast.success("تم حفظ التحضير");
       qc.invalidateQueries({ queryKey: ["attendance"] });
+      qc.invalidateQueries({ queryKey: ["record-attendance"] });
       qc.invalidateQueries({ queryKey: ["attendance-history"] });
       qc.invalidateQueries({ queryKey: ["student-attendance-rates"] });
       qc.invalidateQueries({ queryKey: ["teacher-attendance-rates"] });

@@ -61,3 +61,34 @@ export function toCsv(rows: LessonRow[]) {
 export function dayName(d: string) {
   return new Date(`${d}T12:00:00`).toLocaleDateString("ar", { weekday: "long" });
 }
+
+export const ATTENDANCE_STATES = ["present", "excused", "unexcused"] as const;
+export type RecordAttendanceStatus = (typeof ATTENDANCE_STATES)[number];
+export type RecordAttendance = { session_date: string; circle_id: string; status: RecordAttendanceStatus };
+export const STUDENT_ATTENDANCE_CONFLICT = "session_date,circle_id,student_id";
+
+/** Attendance from a previous circle stays visible but cannot be edited from the current circle's record. */
+export function attendanceForDate(rows: readonly RecordAttendance[], date: string, circleId: string | null) {
+  const matches = rows.filter(r => r.session_date === date);
+  const current = matches.find(r => r.circle_id === circleId);
+  const entry = current ?? (matches.length === 1 ? matches[0] : undefined);
+  return { status: entry?.status, editable: !!circleId && (matches.length === 0 || !!current), ambiguous: matches.length > 1 && !current };
+}
+
+export function recordAttendanceChanges(
+  rows: readonly { lesson_date: string; _attendance?: RecordAttendanceStatus; _del?: boolean }[],
+  existing: readonly RecordAttendance[],
+  circleId: string | null,
+) {
+  const updates = new Map<string, RecordAttendanceStatus>();
+  for (const row of rows) {
+    if (row._del || !row._attendance) continue;
+    if (!ATTENDANCE_STATES.includes(row._attendance) || !attendanceForDate(existing, row.lesson_date, circleId).editable) {
+      throw new Error("تعذر تسجيل حضور هذا التاريخ في الحلقة الحالية");
+    }
+    const previous = updates.get(row.lesson_date);
+    if (previous && previous !== row._attendance) throw new Error("اختاري حالة حضور واحدة لكل تاريخ");
+    updates.set(row.lesson_date, row._attendance);
+  }
+  return [...updates].map(([session_date, status]) => ({ session_date, status }));
+}

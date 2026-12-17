@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressPercent, areaProgress, validateLesson, isArchiveYear, type LessonRow } from "./student-record";
+import { progressPercent, areaProgress, validateLesson, isArchiveYear, attendanceForDate, recordAttendanceChanges, STUDENT_ATTENDANCE_CONFLICT, type LessonRow, type RecordAttendance } from "./student-record";
 describe("progressPercent", () => {
   it("averages scores out of 10 as percent, ignoring unscored", () => {
     expect(progressPercent([{ score: 8 }, { score: 7 }, { score: null }])).toBe(75);
@@ -31,5 +31,24 @@ describe('student record rules', () => {
     expect(() => validateLesson(lesson, '2026-11')).toThrow();
     expect(() => validateLesson({ ...lesson, lesson_date: '2026-02-30' }, '2026-02')).toThrow();
     expect(() => validateLesson(lesson, '2026-12')).not.toThrow();
+  });
+});
+
+describe("student record attendance", () => {
+  const existing: RecordAttendance[] = [{ session_date: "2026-12-02", circle_id: "old", status: "excused" }];
+  it("uses the actual unique key from the existing attendance table", () => {
+    expect(STUDENT_ATTENDANCE_CONFLICT).toBe("session_date,circle_id,student_id");
+  });
+  it("does not default unrecorded dates to present", () => {
+    expect(attendanceForDate([], "2026-12-02", "new")).toEqual({ status: undefined, editable: true, ambiguous: false });
+    expect(recordAttendanceChanges([{ lesson_date: "2026-12-02" }], [], "new")).toEqual([]);
+  });
+  it("shows a known previous circle but prevents editing it as a new circle", () => {
+    expect(attendanceForDate(existing, "2026-12-02", "new")).toEqual({ status: "excused", editable: false, ambiguous: false });
+    expect(() => recordAttendanceChanges([{ lesson_date: "2026-12-02", _attendance: "present" }], existing, "new")).toThrow();
+  });
+  it("saves only explicitly changed statuses and deduplicates dates", () => {
+    expect(recordAttendanceChanges([{ lesson_date: "2026-12-02", _attendance: "present" }, { lesson_date: "2026-12-02", _attendance: "present" }, { lesson_date: "2026-12-03", _attendance: "unexcused", _del: true }], [], "new")).toEqual([{ session_date: "2026-12-02", status: "present" }]);
+    expect(() => recordAttendanceChanges([{ lesson_date: "2026-12-02", _attendance: "present" }, { lesson_date: "2026-12-02", _attendance: "excused" }], [], "new")).toThrow();
   });
 });
