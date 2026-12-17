@@ -1234,9 +1234,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      decide_admin_request: { Args: { _id: string; _approve: boolean; _notes: string }; Returns: undefined }
-      exam_copy_named_link: { Args: { _level: number; _lessons: string[]; _count: number; _recipient: string }; Returns: Json }
-      record_student_event: { Args: { _student_id: string; _event: string; _reason: string }; Returns: undefined }
       can_view_circle: {
         Args: { _circle_id: string; _user_id: string }
         Returns: boolean
@@ -1245,10 +1242,23 @@ export type Database = {
         Args: { _student_id: string; _user_id: string }
         Returns: boolean
       }
+      decide_admin_request: {
+        Args: { _approve: boolean; _id: string; _notes: string }
+        Returns: undefined
+      }
       exam_can_view: { Args: { _owner: string }; Returns: boolean }
       exam_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       exam_copy_link: {
         Args: { _count: number; _lessons: string[]; _level: number }
+        Returns: Json
+      }
+      exam_copy_named_link: {
+        Args: {
+          _count: number
+          _lessons: string[]
+          _level: number
+          _recipient: string
+        }
         Returns: Json
       }
       exam_grade: {
@@ -1282,6 +1292,10 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      record_student_event: {
+        Args: { _event: string; _reason: string; _student_id: string }
+        Returns: undefined
+      }
       student_archive_pending: {
         Args: Record<PropertyKey, never>
         Returns: Json
