@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { useCircles, useStudentAttendanceRates, useStudents } from "@/lib/queries";
 import { RateBadge } from "@/components/mini-charts";
 import { StudentMonthlyDialog } from "@/components/monthly-attendance-dialog";
+import { StudentLevelDialog } from "@/components/student-level-dialog";
 import {
   EDUCATION_LEVELS,
   STUDENT_STATUS_LABELS,
@@ -112,6 +113,7 @@ function StudentsPage() {
   const [form, setForm] = useState<Form | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [monthlyId, setMonthlyId] = useState<string | null>(null);
+  const [levelId, setLevelId] = useState<string | null>(null);
   const [eventFor, setEventFor] = useState<{ id: string; type: "warning" | "pledge" } | null>(null);
   const [eventReason, setEventReason] = useState("");
 
@@ -121,6 +123,7 @@ function StudentsPage() {
   }, [circles.data]);
 
   const all = students.data ?? [];
+  const levelStudent = all.find(s=>s.id===levelId);
   const rows = all.filter(
     (s) =>
       (!q || s.full_name.includes(q) || (s.phone ?? "").includes(q)) &&
@@ -294,7 +297,7 @@ function StudentsPage() {
         </Select>
       </div>
 
-      {rows.length>0&&<div className="mb-3 divide-y rounded-xl border bg-card md:hidden">{rows.map(s=><article key={s.id} className="p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><button className="break-words text-right font-semibold text-primary" onClick={()=>setMonthlyId(s.id)}>{s.full_name}</button><p className="text-xs text-muted-foreground">{circleName(s.circle_id)}</p></div><StatusPill label={STUDENT_STATUS_LABELS[s.status]??s.status} tone={s.status==="active"?"success":s.status==="expelled"?"danger":"warning"}/></div><div className="my-2 flex flex-wrap gap-3 text-xs text-muted-foreground"><span>الحضور: {rates.data?.[s.id]?.rate??"—"}{rates.data?.[s.id]?"%":""}</span><span>التنبيهات: {s.warnings_count}</span><span>التعهدات: {s.pledges_count}</span></div><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={()=>setMonthlyId(s.id)}>السجل الدراسي</Button><Button size="sm" variant="ghost" onClick={()=>setHistoryId(s.id)}>السجل</Button><Button size="sm" variant="ghost" onClick={()=>setEventFor({id:s.id,type:"warning"})}>تنبيه</Button><Button size="sm" variant="ghost" onClick={()=>setEventFor({id:s.id,type:"pledge"})}>تعهد</Button>{isAdmin&&<Button size="sm" variant="secondary" onClick={()=>openEdit(s.id)}>تعديل</Button>}</div></article>)}</div>}
+      {rows.length>0&&<div className="mb-3 divide-y rounded-xl border bg-card md:hidden">{rows.map(s=><article key={s.id} className="p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><button className="break-words text-right font-semibold text-primary" onClick={()=>setMonthlyId(s.id)}>{s.full_name}</button><p className="text-xs text-muted-foreground">{circleName(s.circle_id)} · {s.level??"لم يُحدّد المستوى"}</p></div><StatusPill label={STUDENT_STATUS_LABELS[s.status]??s.status} tone={s.status==="active"?"success":s.status==="expelled"?"danger":"warning"}/></div><div className="my-2 flex flex-wrap gap-3 text-xs text-muted-foreground"><span>الحضور: {rates.data?.[s.id]?.rate??"—"}{rates.data?.[s.id]?"%":""}</span><span>التنبيهات: {s.warnings_count}</span><span>التعهدات: {s.pledges_count}</span></div><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={()=>setMonthlyId(s.id)}>السجل الدراسي</Button><Button size="sm" variant="outline" onClick={()=>setLevelId(s.id)}>المستويات</Button><Button size="sm" variant="ghost" onClick={()=>setHistoryId(s.id)}>السجل</Button><Button size="sm" variant="ghost" onClick={()=>setEventFor({id:s.id,type:"warning"})}>تنبيه</Button><Button size="sm" variant="ghost" onClick={()=>setEventFor({id:s.id,type:"pledge"})}>تعهد</Button>{isAdmin&&<Button size="sm" variant="secondary" onClick={()=>openEdit(s.id)}>تعديل</Button>}</div></article>)}</div>}
       {rows.length ? (
         <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
           <table className="table-elegant">
@@ -325,6 +328,7 @@ function StudentsPage() {
                     <p className="text-xs text-muted-foreground" dir="ltr">
                       {s.phone ?? "—"}
                     </p>
+                    <p className="text-xs text-muted-foreground">{s.level??"لم يُحدّد المستوى"}</p>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{circleName(s.circle_id)}</td>
                  <td className="px-4 py-3">
@@ -382,6 +386,7 @@ function StudentsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap justify-end gap-1">
+                      <Button size="sm" variant="outline" onClick={() => setLevelId(s.id)}>المستويات</Button>
                       <Button size="sm" variant="ghost" onClick={() => setHistoryId(s.id)}>
                         <History className="size-3.5" /> السجل
                       </Button>
@@ -513,6 +518,7 @@ function StudentsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>المستوى في المقرأة</Label>
+                    {form.id&&<p className="text-xs text-muted-foreground">لتسجيل إنجاز مستوى والانتقال استخدمي زر «المستويات». هذا الحقل لتصحيح البيانات فقط.</p>}
                     <Input
                       value={form.level}
                       onChange={(e) => setForm({ ...form, level: e.target.value })}
@@ -618,6 +624,7 @@ function StudentsPage() {
           </div>
         </DialogContent>
       </Dialog>
+      {levelStudent&&<StudentLevelDialog key={levelStudent.id} student={levelStudent} circles={circles.data??[]} canApprove={isAdmin} onClose={()=>setLevelId(null)}/>}
       <StudentMonthlyDialog
         studentId={monthlyId}
         open={!!monthlyId}

@@ -957,6 +957,13 @@ export type Database = {
           },
         ]
       }
+      student_level_completions: {
+        Row: { id: string; student_id: string; level_index: number; completed_level: string; next_level: string; score: number | null; completed_at: string; approved_by: string }
+        ComputedFields: never
+        Insert: { id?: string; student_id: string; level_index: number; completed_level: string; next_level: string; score?: number | null; completed_at?: string; approved_by: string }
+        Update: { id?: string; student_id?: string; level_index?: number; completed_level?: string; next_level?: string; score?: number | null; completed_at?: string; approved_by?: string }
+        Relationships: [{ foreignKeyName: "student_level_completions_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "students"; referencedColumns: ["id"] }]
+      }
       students: {
         Row: {
           birth_date: string | null
@@ -1292,6 +1299,10 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      promote_student_level: {
+        Args: { _student_id: string; _expected_level: string; _next_index: number; _circle_id?: string | null; _score?: number | null }
+        Returns: undefined
+      }
       record_student_event: {
         Args: { _event: string; _reason: string; _student_id: string }
         Returns: undefined

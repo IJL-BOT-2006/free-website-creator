@@ -76,3 +76,6 @@ jobs:
             psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f drizzle/migrations/${n}_*.sql
           done
           psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f tests/database/exam-flow.sql
+          psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f tests/database/student-level-fixture.sql
+          psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f drizzle/migrations/0011_student_level_progress.sql
+          psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f tests/database/student-level-flow.sql
