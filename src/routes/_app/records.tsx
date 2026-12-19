@@ -171,7 +171,13 @@ function MonthTable({ month, title, rows, studentId, circleId, attendance, atten
       }
       try {
       const dels = draft.flatMap((r) => r._del && r.id && rows.some(old => old.id === r.id) ? [r.id] : []);
-      const keep = draft.filter((r) => !r._del).map(({ _del, _attendance, ...r }) => ({ ...r, id: r.id!, student_id: studentId }));
+      const keep = draft.filter((r) => !r._del).map(r => ({
+        id: r.id!, student_id: studentId, lesson_date: r.lesson_date,
+        recitation: r.recitation, revision: r.revision, homework: r.homework, tajweed: r.tajweed,
+        note: r.note, score: r.score,
+        recitation_score: r.recitation_score ?? null, revision_score: r.revision_score ?? null,
+        homework_score: r.homework_score ?? null, tajweed_score: r.tajweed_score ?? null,
+      }));
       // A new draft has a stable UUID, so a failed network response can be retried without duplicate inserts.
       if (keep.length) {
         const { data, error } = await supabase.from("student_lessons").upsert(keep, { onConflict: "id" }).select("id");
