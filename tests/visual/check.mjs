@@ -21,7 +21,7 @@ for(const [name,type,settings] of matrix){
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.addInitScript(()=>{
    class FakeRecognition {
-     start(){ queueMicrotask(()=>{this.onresult?.({results:[[{transcript:"الحمد لله"}]],resultIndex:0});this.onend?.();}); }
+     start(){ queueMicrotask(()=>{if(window.__denyFixtureMic){this.onerror?.({error:'not-allowed'});}else{this.onresult?.({results:[[{transcript:"الحمد لله"}]],resultIndex:0});}this.onend?.();}); }
      stop(){this.onend?.();}
      abort(){this.onend?.();}
    }
@@ -46,6 +46,11 @@ for(const [name,type,settings] of matrix){
  await dialog.getByRole("button",{name:"إغلاق النموذج"}).click();
  await page.getByRole("button",{name:"تبديل المظهر"}).click();await page.screenshot({path:"visual-results/"+name+"-dark.png",fullPage:true,animations:"disabled"});
  const reading=page.getByTestId("reading-test");
+ await page.evaluate(()=>{window.__denyFixtureMic=true;});
+ await reading.getByRole("button",{name:"بدء القراءة بالمايكروفون"}).click();
+ await reading.getByText("لم يُسمح بالمايكروفون؛ اسمحي به ثم أعيدي المحاولة",{exact:true}).waitFor();
+ await reading.getByRole("button",{name:"إنهاء وإرسال للمراجعة"}).waitFor();
+ await page.evaluate(()=>{window.__denyFixtureMic=false;});
  await reading.getByRole("button",{name:"تجاوز الآن"}).click();
  await reading.getByRole("heading",{name:"الحمد لله",exact:true}).waitFor();
  await reading.getByRole("button",{name:"بدء القراءة بالمايكروفون"}).click();

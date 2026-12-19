@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressPercent, areaProgress, validateLesson, isArchiveYear, attendanceForDate, recordAttendanceChanges, STUDENT_ATTENDANCE_CONFLICT, type LessonRow, type RecordAttendance } from "./student-record";
+import { verifySavedKeys, progressPercent, areaProgress, validateLesson, isArchiveYear, attendanceForDate, recordAttendanceChanges, STUDENT_ATTENDANCE_CONFLICT, type LessonRow, type RecordAttendance } from "./student-record";
 describe("progressPercent", () => {
   it("averages scores out of 10 as percent, ignoring unscored", () => {
     expect(progressPercent([{ score: 8 }, { score: 7 }, { score: null }])).toBe(75);
@@ -50,5 +50,12 @@ describe("student record attendance", () => {
   it("saves only explicitly changed statuses and deduplicates dates", () => {
     expect(recordAttendanceChanges([{ lesson_date: "2026-12-02", _attendance: "present" }, { lesson_date: "2026-12-02", _attendance: "present" }, { lesson_date: "2026-12-03", _attendance: "unexcused", _del: true }], [], "new")).toEqual([{ session_date: "2026-12-02", status: "present" }]);
     expect(() => recordAttendanceChanges([{ lesson_date: "2026-12-02", _attendance: "present" }, { lesson_date: "2026-12-02", _attendance: "excused" }], [], "new")).toThrow();
+  });
+});
+
+describe("database write confirmation", () => {
+  it("accepts exactly the expected rows regardless of return order", () => expect(() => verifySavedKeys(["a", "b"], ["b", "a"], "الدروس")).not.toThrow());
+  it("rejects silent RLS denials, partial writes and wrong rows", () => {
+    for (const actual of [null, [], ["a"], ["a", "c"], ["a", "a"]]) expect(() => verifySavedKeys(["a", "b"], actual, "الدروس")).toThrow();
   });
 });

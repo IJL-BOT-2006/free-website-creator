@@ -92,3 +92,11 @@ export function recordAttendanceChanges(
   }
   return [...updates].map(([session_date, status]) => ({ session_date, status }));
 }
+
+/** A successful HTTP response alone is not proof that RLS allowed all writes. */
+export function verifySavedKeys(expected: readonly string[], actual: readonly string[] | null | undefined, label: string) {
+  const wanted = new Set(expected), received = new Set(actual ?? []);
+  if (!actual || actual.length !== received.size || wanted.size !== expected.length || received.size !== wanted.size || [...wanted].some(key => !received.has(key))) {
+    throw new Error(`تعذر التحقق من حفظ ${label} بالكامل؛ أعيدي المحاولة أو تواصلي مع الإدارة`);
+  }
+}

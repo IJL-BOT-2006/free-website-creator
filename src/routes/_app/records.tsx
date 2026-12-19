@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCircles, useStudents } from "@/lib/queries";
 import { ATTENDANCE_LABELS, formatDate } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
-import { dayName, groupByMonth, monthKey, progressPercent, validateLesson, attendanceForDate, recordAttendanceChanges, ATTENDANCE_STATES, STUDENT_ATTENDANCE_CONFLICT, type RecordAttendanceStatus, type RecordAttendance, type LessonRow } from "@/lib/student-record";
+import { dayName, groupByMonth, monthKey, progressPercent, validateLesson, attendanceForDate, recordAttendanceChanges, verifySavedKeys, ATTENDANCE_STATES, STUDENT_ATTENDANCE_CONFLICT, type RecordAttendanceStatus, type RecordAttendance, type LessonRow } from "@/lib/student-record";
 import { EmptyState, PageHeader } from "@/components/page-parts";
 import { StudentProgress } from "@/components/student-progress";
 import { Button } from "@/components/ui/button";
@@ -135,7 +135,7 @@ type Draft = Omit<LessonRow, "id" | "student_id"> & { id?: string; _del?: boolea
 type AreaKey = "recitation" | "revision" | "homework" | "tajweed";
 const FIELDS: [AreaKey, string][] = [["recitation", "التسميع"], ["revision", "المراجعة"], ["homework", "الواجب"], ["tajweed", "التجويد"]];
 const scoreKey = (k: AreaKey) => `${k}_score` as const;
-const emptyDraft = (month: string): Draft => ({ lesson_date: month === monthKey(new Date().toISOString().slice(0, 10)) ? new Date().toISOString().slice(0, 10) : `${month}-01`, recitation: null, revision: null, homework: null, tajweed: null, note: null, score: null, recitation_score: null, revision_score: null, homework_score: null, tajweed_score: null });
+const emptyDraft = (month: string): Draft => ({ id: crypto.randomUUID(), lesson_date: month === monthKey(new Date().toISOString().slice(0, 10)) ? new Date().toISOString().slice(0, 10) : `${month}-01`, recitation: null, revision: null, homework: null, tajweed: null, note: null, score: null, recitation_score: null, revision_score: null, homework_score: null, tajweed_score: null });
 
 function MonthTable({ month, title, rows, studentId, circleId, attendance, attendanceReady, onSaved, open: initOpen = false }: { month: string; title: string; rows: LessonRow[]; studentId: string; circleId: string | null; attendance: RecordAttendance[]; attendanceReady: boolean; onSaved: () => void; open?: boolean }) {
   const { profile } = useAuth();
@@ -158,23 +158,32 @@ function MonthTable({ month, title, rows, studentId, circleId, attendance, atten
       const changes = recordAttendanceChanges(draft, attendance, circleId);
       if (changes.length) {
         if (!attendanceReady || !circleId || !profile?.id) throw new Error("تعذر التحقق من التحضير أو الحلقة");
-        const { error } = await supabase.from("student_attendance").upsert(
+        const { data, error } = await supabase.from("student_attendance").upsert(
           changes.map(change => ({ ...change, circle_id: circleId, student_id: studentId, recorded_by: profile.id })),
           { onConflict: STUDENT_ATTENDANCE_CONFLICT },
-        );
+        ).select('session_date');
         if (error) throw new Error("تعذر حفظ الحضور: " + error.message);
+        verifySavedKeys(changes.map(r => r.session_date), data?.map(r => r.session_date), "الحضور");
         void qc.invalidateQueries({ queryKey: ["record-attendance", studentId] });
         void qc.invalidateQueries({ queryKey: ["attendance"] });
         void qc.invalidateQueries({ queryKey: ["attendance-history"] });
         void qc.invalidateQueries({ queryKey: ["student-attendance-rates"] });
       }
       try {
-      const dels = draft.flatMap((r) => r._del && r.id ? [r.id] : []);
-      if (dels.length) { const { error } = await supabase.from("student_lessons").delete().in("id", dels); if (error) throw error; }
-      const keep = draft.filter((r) => !r._del).map(({ _del, _attendance, ...r }) => ({ ...r, student_id: studentId }));
-      const upd = keep.filter((r) => r.id), ins = keep.filter((r) => !r.id).map(({ id, ...r }) => r);
-      if (upd.length) { const { error } = await supabase.from("student_lessons").upsert(upd); if (error) throw error; }
-      if (ins.length) { const { error } = await supabase.from("student_lessons").insert(ins); if (error) throw error; }
+      const dels = draft.flatMap((r) => r._del && r.id && rows.some(old => old.id === r.id) ? [r.id] : []);
+      const keep = draft.filter((r) => !r._del).map(({ _del, _attendance, ...r }) => ({ ...r, id: r.id!, student_id: studentId }));
+      // A new draft has a stable UUID, so a failed network response can be retried without duplicate inserts.
+      if (keep.length) {
+        const { data, error } = await supabase.from("student_lessons").upsert(keep, { onConflict: "id" }).select("id");
+        if (error) throw error;
+        verifySavedKeys(keep.map(r => r.id), data?.map(r => r.id), "الدروس");
+      }
+      // Delete last; scope to this student and only rows previously loaded.
+      if (dels.length) {
+        const { data, error } = await supabase.from("student_lessons").delete().eq("student_id", studentId).in("id", dels).select("id");
+        if (error) throw error;
+        verifySavedKeys(dels, data?.map(r => r.id), "حذف الدروس");
+      }
       } catch (error) {
         if (changes.length) throw new Error("حُفظ التحضير، لكن تعذر حفظ سجل الدروس؛ أعيدي المحاولة.");
         throw error;
@@ -214,7 +223,7 @@ function MonthTable({ month, title, rows, studentId, circleId, attendance, atten
           <span className="truncate font-display font-bold">{title}</span>
           <span className="rounded-full bg-background px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm">{rows.length} دروس{pct !== null ? ` · ${pct}٪` : ""}</span>
         </button>
-        {edit ? <><Button size="sm" variant="ghost" onClick={() => setEdit(false)}><X className="size-4" />إلغاء</Button><Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}><Save className="size-4" />{save.isPending ? "جارٍ الحفظ" : "حفظ"}</Button></> : <Button size="sm" variant="outline" onClick={start}><Pencil className="size-4" />تعديل</Button>}
+        {edit ? <><Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => setEdit(false)}><X className="size-4" />إلغاء</Button><Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}><Save className="size-4" />{save.isPending ? "جارٍ الحفظ" : "حفظ"}</Button></> : <Button size="sm" variant="outline" onClick={start}><Pencil className="size-4" />تعديل</Button>}
       </div>
       {open && <>
         <div className="hidden overflow-x-auto lg:block">
@@ -251,7 +260,7 @@ function MonthTable({ month, title, rows, studentId, circleId, attendance, atten
             <div className="grid gap-3 sm:grid-cols-2"><div><p className="mb-1 text-xs font-semibold text-muted-foreground">التقييم العام</p>{edit ? <Input aria-label="التقييم العام" type="number" min={0} max={10} step={0.5} value={r.score ?? ""} onChange={(e) => set(i, "score", e.target.value)} placeholder="من ١٠" /> : <p className="text-sm">{r.score ?? "—"}</p>}</div><div><p className="mb-1 text-xs font-semibold text-muted-foreground">الملاحظة</p>{edit ? <Input aria-label="الملاحظة" value={r.note ?? ""} onChange={(e) => set(i, "note", e.target.value)} /> : <p className="text-sm leading-6">{r.note || "—"}</p>}</div></div>
           </article>)}
         </div>
-        {edit && <button type="button" onClick={() => setDraft((d) => [...d, emptyDraft(month)])} className="flex w-full items-center justify-center gap-2 border-t border-dashed border-border bg-accent/20 py-4 text-sm font-semibold text-primary transition-colors hover:bg-accent/40"><Plus className="size-4" />إضافة درس في {monthLabel(month)}</button>}
+        {edit && <button type="button" disabled={save.isPending} onClick={() => setDraft((d) => [...d, emptyDraft(month)])} className="flex w-full items-center justify-center gap-2 border-t border-dashed border-border bg-accent/20 py-4 text-sm font-semibold text-primary transition-colors hover:bg-accent/40"><Plus className="size-4" />إضافة درس في {monthLabel(month)}</button>}
       </>}
     </section>
   );

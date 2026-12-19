@@ -50,3 +50,29 @@ jobs:
           name: responsive-design-check
           path: visual-results/
           retention-days: 14
+  database-exam:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: maqraa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: test-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exam SQL and test actual database behavior in an isolated database
+        run: |
+          psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f tests/database/exam-fixture.sql
+          for n in 0000 0003 0004 0005 0007 0008; do
+            psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f drizzle/migrations/${n}_*.sql
+          done
+          psql -h localhost -U postgres -d maqraa_test -v ON_ERROR_STOP=1 -f tests/database/exam-flow.sql
