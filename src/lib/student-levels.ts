@@ -10,7 +10,7 @@ const aliases: readonly (readonly string[])[] = [
 ];
 export function studentLevelIndex(level: string | null | undefined): number {
   const value = level?.trim() ?? '';
-  return STUDENT_LEVELS.findIndex((title,i) => title === value || aliases[i].includes(value));
+  return STUDENT_LEVELS.findIndex((title,i) => title === value || (aliases[i]?.includes(value) ?? false));
 }
 export function promotionTargets(level: string | null | undefined) {
   const index = studentLevelIndex(level);
