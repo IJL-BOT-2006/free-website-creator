@@ -116,6 +116,7 @@ function SettingsPage() {
     },
     onSuccess: () => {
       toast.success("تم حفظ البيانات");
+      void qc.invalidateQueries({ queryKey: ["me"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -168,8 +169,8 @@ function SettingsPage() {
     setUploading(true);
     try {
       const path = await uploadMedia(file, "avatars");
-      const { error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", profile.id);
-      if (error) throw error;
+      const { data, error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", profile.id).select("id").maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "تعذر حفظ الصورة الشخصية");
       qc.invalidateQueries({ queryKey: ["me"] });
       toast.success("تم تحديث الصورة الشخصية");
     } catch (e) {

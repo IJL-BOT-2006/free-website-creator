@@ -19,11 +19,12 @@ async function generateTechnicalUsername(preferred: string) {
   const base = normalizeUsername(preferred) || "user";
   for (let i = 0; i < 12; i += 1) {
     const candidate = i === 0 ? base : `${base}${Math.floor(1000 + Math.random() * 9000)}`;
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("profiles")
       .select("id")
       .eq("username", candidate)
       .maybeSingle();
+    if (error) throw new Error("تعذر التحقق من اسم الدخول");
     if (!data) return candidate;
   }
   return `user${Date.now()}`;
@@ -136,9 +137,11 @@ export async function setPassword(userId: string, password: string) {
 }
 
 export async function replaceRole(userId: string, role: AppRole) {
-  await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
-  const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: userId, role });
+  // Add the desired role first so a transient failure cannot leave the account without any role.
+  const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: userId, role }, { onConflict: "user_id,role", ignoreDuplicates: true });
   if (error) throw new Error(error.message);
+  const { error: cleanupError } = await supabaseAdmin.from("user_roles").delete().eq("user_id", userId).neq("role", role);
+  if (cleanupError) throw new Error("تعذر إكمال تغيير الرتبة؛ راجعي الحساب وأعيدي المحاولة");
 }
 
 export async function logAction(

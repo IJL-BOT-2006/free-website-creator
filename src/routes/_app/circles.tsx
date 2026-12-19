@@ -90,8 +90,10 @@ function CirclesPage() {
 
   const save = useMutation({
     mutationFn: async (f: CircleForm) => {
+      if (!isAdmin) throw new Error("إدارة الحلقات من صلاحيات الإدارة");
+      if (!f.name.trim()) throw new Error("اسم الحلقة مطلوب");
       const payload = {
-        name: f.name,
+        name: f.name.trim(),
         circle_type: f.circle_type,
         level: f.level || null,
         time_text: f.time_text || null,
@@ -107,6 +109,8 @@ function CirclesPage() {
         const { data, error } = await supabase.from("circles").insert(payload).select("id").single();
         if (error) throw error;
         id = data.id;
+        // If a later assignment fails, retry updates this circle rather than creating a duplicate.
+        setForm(current => current ? { ...current, id: data.id } : current);
       }
       const [oldTeachers, oldSupervisors] = await Promise.all([
         supabase.from("circle_teachers").select("teacher_id").eq("circle_id", id!),
@@ -142,7 +146,11 @@ function CirclesPage() {
       qc.invalidateQueries({ queryKey: ["circles"] });
       qc.invalidateQueries({ queryKey: ["circle-links"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message || "تعذر إكمال حفظ الحلقة. راجعي التعيينات وأعيدي الحفظ.");
+      void qc.invalidateQueries({ queryKey: ["circles"] });
+      void qc.invalidateQueries({ queryKey: ["circle-links"] });
+    },
   });
 
   const quickSave = useMutation({
@@ -163,6 +171,7 @@ function CirclesPage() {
 
   const setArchived = useMutation({
     mutationFn: async ({ id, value }: { id: string; value: boolean }) => {
+      if (!isAdmin) throw new Error("الأرشفة من صلاحيات الإدارة");
       const { data, error } = await supabase.from("circles").update({ archived: value }).eq("id", id).select("id").maybeSingle();
       if (error || !data) throw new Error(error?.message ?? "تعذر تعديل حالة الأرشفة");
     },

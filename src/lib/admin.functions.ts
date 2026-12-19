@@ -66,6 +66,9 @@ export const changeAccountRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertManager, replaceRole, logAction } = await import("./admin.server");
     await assertManager(context.userId);
+    if (context.userId === data.userId) throw new Error("لا يمكن تغيير رتبة حسابكِ الشخصي");
+    const target = await context.supabase.from("user_roles").select("role").eq("user_id", data.userId);
+    if (target.error || !target.data?.length || target.data.some(r => r.role === "manager")) throw new Error("لا يمكن تعديل رتبة المديرة أو حساب غير متاح");
     await replaceRole(data.userId, data.role);
     await logAction(context.userId, "الحسابات", "تغيير الرتبة", { target: data.userId });
     return { ok: true };

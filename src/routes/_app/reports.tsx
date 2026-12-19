@@ -98,6 +98,7 @@ function ReportsPage() {
 
   const approve = useMutation({
     mutationFn: async (id: string) => {
+      if (!isSupervisorPlus || !profile?.id) throw new Error("اعتماد التقارير من صلاحيات الإدارة والمشرفات");
       const { data, error } = await supabase
         .from("memorization_reports")
         .update({ approved: true, approved_at: new Date().toISOString(), approved_by: profile?.id ?? null })

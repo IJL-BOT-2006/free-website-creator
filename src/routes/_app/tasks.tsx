@@ -237,8 +237,13 @@ function TasksPage() {
 
   const update = useMutation({
     mutationFn: async (v: { id: string; status?: string; subtasks?: Subtask[] }) => {
+      const task = tasks.data?.find(t => t.id === v.id);
+      if (!task || !profile || (!isAdmin && task.assignee_id !== profile.id)) throw new Error("لا تملكين صلاحية تعديل هذه المهمة");
       const patch: { status?: "in_progress" | "done" | "not_done"; subtasks?: Subtask[] } = {};
-      if (v.status) patch.status = v.status as "done";
+      if (v.status) {
+        if (v.status !== "in_progress" && v.status !== "done" && v.status !== "not_done") throw new Error("حالة المهمة غير صالحة");
+        patch.status = v.status;
+      }
       if (v.subtasks) patch.subtasks = v.subtasks;
       const { data, error } = await supabase
         .from("tasks")
